@@ -1,0 +1,1783 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Encodage / langue ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+
+% ---------- Mise en page ----------
+\usepackage{geometry}
+\geometry{margin=2.2cm}
+\usepackage{setspace}
+\setstretch{1.12}
+\usepackage{parskip}
+\setlength{\parindent}{0pt}
+
+% ---------- Couleurs / liens ----------
+\usepackage{xcolor}
+\definecolor{primary}{HTML}{1F4E79}
+\definecolor{accent}{HTML}{2E7D32}
+\definecolor{softgray}{HTML}{F5F7FA}
+\definecolor{warn}{HTML}{C62828}
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  urlcolor=primary,
+  citecolor=primary,
+  pdftitle={Guide pédagogique MVP Licensing},
+  pdfauthor={Projet de stage}
+}
+
+% ---------- Boîtes pédagogiques ----------
+\usepackage[most]{tcolorbox}
+\tcbset{colback=softgray,colframe=primary,arc=2mm,boxrule=0.4mm}
+
+\newtcolorbox{objectifbox}{title=Objectif du chapitre,colback=blue!3!white,colframe=primary}
+\newtcolorbox{simplebox}{title=Explication simple,colback=green!3!white,colframe=accent}
+\newtcolorbox{attentionbox}{title=Attention,colback=red!3!white,colframe=warn}
+\newtcolorbox{pratiquebox}{title=Manipulation pratique,colback=yellow!5!white,colframe=orange!70!black}
+\newtcolorbox{resumebox}{title=Résumé rapide,colback=purple!3!white,colframe=purple!70!black}
+
+% ---------- Code ----------
+\usepackage{listings}
+\lstdefinelanguage{json}{
+    basicstyle=\ttfamily\small,
+    showstringspaces=false,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{softgray}
+}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{softgray},
+  columns=fullflexible
+}
+
+% ---------- Listes ----------
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=8mm}
+\setlist[enumerate]{leftmargin=8mm}
+
+% ---------- Diagrammes ----------
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+% ---------- En-tête ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Guide MVP Licensing}
+\rhead{Projet de stage}
+\cfoot{\thepage}
+
+\title{\Huge Guide pédagogique complet\\[2mm]
+\Large Comprendre le MVP de licensing de A à Z}
+\author{Support d'apprentissage (style prof)}
+\date{Mars 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ==================================================
+\section*{Chapitre 0 -- Cours détaillé des concepts (avant le MVP)}
+\addcontentsline{toc}{section}{Chapitre 0 -- Cours détaillé des concepts (avant le MVP)}
+
+\begin{objectifbox}
+Ce chapitre est un cours autonome.\\
+But : te donner des bases solides pour comprendre chaque ligne du MVP sans zone floue.
+\end{objectifbox}
+
+\subsection*{0.0 C'est quoi une API ? (explication débutant, très détaillée)}
+\addcontentsline{toc}{subsection}{0.0 C'est quoi une API ? (explication débutant, très détaillée)}
+
+\begin{simplebox}
+Une API (Application Programming Interface) est une \textbf{porte de communication} entre deux logiciels.
+\end{simplebox}
+
+Version ultra simple :
+\begin{itemize}
+    \item ton application veut une action (ex: "activer une licence"),
+    \item elle ne sait pas faire toute la logique seule,
+    \item elle demande à un service spécialisé (le serveur API),
+    \item le serveur répond avec une décision (oui/non + raison).
+\end{itemize}
+
+\textbf{Analogie du restaurant :}
+\begin{itemize}
+    \item \textbf{toi} = client,
+    \item \textbf{menu} = documentation API,
+    \item \textbf{serveur de table} = API,
+    \item \textbf{cuisine} = logique métier + base de données.
+\end{itemize}
+
+Tu ne vas pas dans la cuisine directement : tu passes par le serveur.\\
+En informatique, c'est pareil : on passe par l'API.
+
+\subsubsection*{Les éléments d'une API HTTP}
+Une API web moderne fonctionne souvent avec HTTP et JSON.
+
+Une interaction API =
+\begin{enumerate}
+    \item une \textbf{requête} envoyée par le client,
+    \item une \textbf{réponse} renvoyée par le serveur.
+\end{enumerate}
+
+La requête contient généralement :
+\begin{itemize}
+    \item une méthode (GET, POST...),
+    \item une URL (endpoint),
+    \item des headers,
+    \item parfois un body JSON.
+\end{itemize}
+
+La réponse contient généralement :
+\begin{itemize}
+    \item un code HTTP (200, 403, 404...),
+    \item un body JSON de résultat.
+\end{itemize}
+
+\subsubsection*{Pourquoi on utilise des API ?}
+\begin{itemize}
+    \item \textbf{Séparation des responsabilités} : chaque service a son rôle.
+    \item \textbf{Réutilisation} : plusieurs apps peuvent appeler la même API.
+    \item \textbf{Sécurité} : logique critique centralisée côté serveur.
+    \item \textbf{Évolution} : on améliore le backend sans réécrire tous les clients.
+\end{itemize}
+
+\subsubsection*{Exemple concret dans ton projet}
+Ton application cliente n'accorde pas elle-même les licences.
+
+Elle appelle l'API :
+\begin{itemize}
+    \item \texttt{POST /v1/sdk/activations}
+\end{itemize}
+
+Le serveur API vérifie les règles métier, puis répond :
+\begin{itemize}
+    \item activation acceptée (avec token),
+    \item ou activation refusée (ex: LICENSE\_EXPIRED).
+\end{itemize}
+
+\subsubsection*{Différence importante : API n'est pas l'application entière}
+\begin{itemize}
+    \item L'API = interface de communication.
+    \item Le backend = API + logique métier + accès base + sécurité.
+\end{itemize}
+
+\begin{attentionbox}
+Beaucoup de débutants confondent API et backend complet.\\
+L'API est la "porte", pas toute la maison.
+\end{attentionbox}
+
+\subsubsection*{Petit exemple complet requête/réponse}
+\textbf{Requête :}
+\begin{lstlisting}
+POST /v1/sdk/validations/check HTTP/1.1
+Host: 127.0.0.1:8000
+Content-Type: application/json
+
+{
+  "licenseKey": "ABCD...",
+  "machineFingerprint": "MACHINE-XYZ"
+}
+\end{lstlisting}
+
+\textbf{Réponse (valide) :}
+\begin{lstlisting}[language=json]
+{
+  "isValid": true,
+  "reasonCode": "OK",
+  "checkedAt": "2026-03-27T01:00:00Z"
+}
+\end{lstlisting}
+
+\textbf{Réponse (invalide) :}
+\begin{lstlisting}[language=json]
+{
+  "isValid": false,
+  "reasonCode": "LICENSE_REVOKED",
+  "checkedAt": "2026-03-27T01:02:00Z"
+}
+\end{lstlisting}
+
+\subsubsection*{Résumé à retenir absolument}
+\begin{resumebox}
+API = contrat de communication entre logiciels.\\
+Dans ton MVP, l'API est le point central qui décide si une application a le droit d'utiliser une licence.
+\end{resumebox}
+
+\subsection*{0.1 Comment penser un système logiciel (vision ingénieur)}
+\addcontentsline{toc}{subsection}{0.1 Comment penser un système logiciel (vision ingénieur)}
+
+\begin{simplebox}
+Un système logiciel répond à 3 questions :
+\begin{enumerate}
+    \item \textbf{Qui} parle ? (acteur : utilisateur, app, admin)
+    \item \textbf{À qui} ? (serveur/API)
+    \item \textbf{Pour quoi faire} ? (objectif métier : activer, vérifier, révoquer)
+\end{enumerate}
+\end{simplebox}
+
+Quand tu bloques sur un projet, reviens à ce triplet.
+
+\subsection*{0.2 Réseau et modèle Client/Serveur}
+\addcontentsline{toc}{subsection}{0.2 Réseau et modèle Client/Serveur}
+
+\textbf{Client} : programme qui demande un service.\\
+\textbf{Serveur} : programme qui répond à ces demandes.
+
+Exemple concret :
+\begin{itemize}
+    \item app desktop = client,
+    \item API licensing = serveur.
+\end{itemize}
+
+\begin{pratiquebox}
+Question à te poser à chaque fonctionnalité : "Cette logique doit vivre côté client ou côté serveur ?"
+\end{pratiquebox}
+
+Dans le licensing, la règle critique doit vivre côté serveur (contrôle centralisé).
+
+\subsection*{0.3 HTTP en profondeur (avec exemples)}
+\addcontentsline{toc}{subsection}{0.3 HTTP en profondeur (avec exemples)}
+
+HTTP est un protocole de communication.
+
+Une requête HTTP contient :
+\begin{itemize}
+    \item \textbf{Méthode} : GET, POST, PUT, DELETE...
+    \item \textbf{URL} : endpoint visé,
+    \item \textbf{Headers} : métadonnées (type, auth...),
+    \item \textbf{Body} : données métier (souvent JSON).
+\end{itemize}
+
+Une réponse HTTP contient :
+\begin{itemize}
+    \item \textbf{Code de statut},
+    \item \textbf{Body de réponse},
+    \item \textbf{Headers de réponse}.
+\end{itemize}
+
+Exemple minimal :
+\begin{lstlisting}
+POST /v1/sdk/activations HTTP/1.1
+Host: 127.0.0.1:8000
+Content-Type: application/json
+
+{
+  "licenseKey": "xxxx",
+  "machineFingerprint": "yyyy"
+}
+\end{lstlisting}
+
+\textbf{Familles de codes :}
+\begin{itemize}
+    \item 2xx = succès,
+    \item 4xx = erreur côté client (donnée invalide, refus, introuvable),
+    \item 5xx = erreur côté serveur.
+\end{itemize}
+
+\begin{attentionbox}
+Un bon backend ne dit pas seulement "non", il dit "non + pourquoi" (ex: LICENSE\_EXPIRED).
+\end{attentionbox}
+
+\subsection*{0.4 REST : style d'API et bonnes pratiques}
+\addcontentsline{toc}{subsection}{0.4 REST : style d'API et bonnes pratiques}
+
+REST n'est pas une librairie, c'est un style de conception.
+
+Principes utiles :
+\begin{itemize}
+    \item URL lisibles,
+    \item séparation claire des ressources,
+    \item stateless côté serveur (chaque requête est autonome),
+    \item utilisation cohérente des statuts HTTP.
+\end{itemize}
+
+Exemple dans ton projet :
+\begin{itemize}
+    \item \texttt{/v1/admin/licenses} : ressource licence côté admin,
+    \item \texttt{/v1/sdk/activations} : action d'activation côté client.
+\end{itemize}
+
+\subsection*{0.5 JSON : format des données et pièges fréquents}
+\addcontentsline{toc}{subsection}{0.5 JSON : format des données et pièges fréquents}
+
+JSON est le langage commun entre client et serveur.
+
+Types courants :
+\begin{itemize}
+    \item string, number, boolean,
+    \item object, array,
+    \item null.
+\end{itemize}
+
+Exemple riche :
+\begin{lstlisting}[language=json]
+{
+  "license": {
+    "id": "uuid",
+    "status": "ACTIVE",
+    "plan": "SUBSCRIPTION"
+  },
+  "checks": [
+    {"at": "2026-03-27T00:00:00Z", "result": "OK"},
+    {"at": "2026-03-27T01:00:00Z", "result": "OK"}
+  ]
+}
+\end{lstlisting}
+
+Pièges fréquents :
+\begin{itemize}
+    \item faute de casse dans les clés (licenseKey vs licensekey),
+    \item date mal formatée,
+    \item type incorrect (texte au lieu d'entier).
+\end{itemize}
+
+\subsection*{0.6 Validation des données (Pydantic, concept général)}
+\addcontentsline{toc}{subsection}{0.6 Validation des données (Pydantic, concept général)}
+
+La validation sert à refuser les entrées incohérentes avant logique métier.
+
+Exemples de règles :
+\begin{itemize}
+    \item \texttt{maxActivations >= 1},
+    \item champs obligatoires présents,
+    \item format date conforme.
+\end{itemize}
+
+\begin{simplebox}
+Sans validation stricte, un backend devient imprévisible.\\
+Avec validation, les erreurs sont précoces et propres.
+\end{simplebox}
+
+\subsection*{0.7 Base de données relationnelle : principes essentiels}
+\addcontentsline{toc}{subsection}{0.7 Base de données relationnelle : principes essentiels}
+
+Une base relationnelle stocke les données en tables liées.
+
+Notions clés :
+\begin{itemize}
+    \item \textbf{Primary Key} : identifiant unique,
+    \item \textbf{Foreign Key} : lien entre tables,
+    \item \textbf{Index} : accélération des recherches,
+    \item \textbf{Contraintes} : règles d'intégrité.
+\end{itemize}
+
+Exemple conceptuel :
+\begin{itemize}
+    \item table \texttt{licenses} : contrat,
+    \item table \texttt{machine\_activations} : machines autorisées,
+    \item relation : \texttt{machine\_activations.license\_id -> licenses.id}.
+\end{itemize}
+
+\subsection*{0.8 SQL indispensable pour ton stage}
+\addcontentsline{toc}{subsection}{0.8 SQL indispensable pour ton stage}
+
+Commandes minimales :
+\begin{itemize}
+    \item \texttt{SELECT} : lire,
+    \item \texttt{INSERT} : ajouter,
+    \item \texttt{UPDATE} : modifier,
+    \item \texttt{DELETE} : supprimer (avec prudence).
+\end{itemize}
+
+Exemples pédagogiques :
+\begin{lstlisting}
+SELECT id, status, plan FROM licenses;
+
+SELECT license_id, machine_fingerprint_hash, status
+FROM machine_activations;
+
+UPDATE licenses
+SET status = 'REVOKED'
+WHERE id = '...';
+\end{lstlisting}
+
+\subsection*{0.9 Transactions et cohérence}
+\addcontentsline{toc}{subsection}{0.9 Transactions et cohérence}
+
+Une transaction garantit qu'un groupe d'opérations est atomique :
+\begin{itemize}
+    \item tout passe,
+    \item ou rien ne passe.
+\end{itemize}
+
+Dans ton code SQLAlchemy :
+\begin{itemize}
+    \item \texttt{db.add(...)},
+    \item \texttt{db.commit()} pour valider,
+    \item \texttt{db.refresh(...)} pour relire l'objet final.
+\end{itemize}
+
+\subsection*{0.10 Cryptographie pratique (ce que tu dois vraiment savoir)}
+\addcontentsline{toc}{subsection}{0.10 Cryptographie pratique (ce que tu dois vraiment savoir)}
+
+\textbf{Hash} : empreinte irréversible (SHA-256).\\
+\textbf{Chiffrement} : donnée réversible avec clé.\\
+\textbf{Signature} : preuve d'authenticité/intégrité.
+
+Dans ce MVP :
+\begin{itemize}
+    \item hash pour stocker les clés,
+    \item signature JWT pour certifier le token.
+\end{itemize}
+
+\begin{attentionbox}
+Hash n'est pas chiffrement.\\
+On ne "décrypte" pas un hash.
+\end{attentionbox}
+
+\subsection*{0.11 JWT expliqué simplement et en détail}
+\addcontentsline{toc}{subsection}{0.11 JWT expliqué simplement et en détail}
+
+Un JWT a 3 blocs :
+\begin{enumerate}
+    \item Header,
+    \item Payload,
+    \item Signature.
+\end{enumerate}
+
+Le payload contient des claims comme :
+\begin{itemize}
+    \item \texttt{sub} : sujet (id licence),
+    \item \texttt{iat} : date d'émission,
+    \item \texttt{exp} : date d'expiration.
+\end{itemize}
+
+Exemple conceptuel :
+\begin{lstlisting}[language=json]
+{
+  "sub": "license-id",
+  "iat": 1774573000,
+  "exp": 1774573900,
+  "activation_id": "activation-id"
+}
+\end{lstlisting}
+
+\subsection*{0.12 Temps et UTC (fondamental en licensing)}
+\addcontentsline{toc}{subsection}{0.12 Temps et UTC (fondamental en licensing)}
+
+Pourquoi UTC ?
+\begin{itemize}
+    \item évite les erreurs fuseau,
+    \item simplifie comparaisons,
+    \item uniformise logs et audits.
+\end{itemize}
+
+Règle pratique : stocker UTC, afficher local seulement dans l'interface utilisateur.
+
+\subsection*{0.13 Empreinte machine (hardware fingerprint) : concept et limites}
+\addcontentsline{toc}{subsection}{0.13 Empreinte machine (hardware fingerprint) : concept et limites}
+
+Fingerprint = identifiant "assez stable" d'une machine.
+
+Objectif : limiter partage non autorisé de licence.
+
+Limites :
+\begin{itemize}
+    \item changement matériel légitime,
+    \item spoofing possible par attaquants avancés,
+    \item cas edge (VM, clonage).
+\end{itemize}
+
+\begin{simplebox}
+La fingerprint n'est pas parfaite.\\
+Elle est une couche de sécurité parmi d'autres (défense en profondeur).
+\end{simplebox}
+
+\subsection*{0.14 Notion de règle métier}
+\addcontentsline{toc}{subsection}{0.14 Notion de règle métier}
+
+Une règle métier traduit une décision produit.
+
+Exemples dans ton MVP :
+\begin{itemize}
+    \item licence révoquée = refus immédiat,
+    \item licence expirée = refus,
+    \item max activations dépassé = refus.
+\end{itemize}
+
+Ces règles sont plus importantes que le framework utilisé.
+
+\subsection*{0.15 Gestion d'erreurs propre (design d'erreur)}
+\addcontentsline{toc}{subsection}{0.15 Gestion d'erreurs propre (design d'erreur)}
+
+Une bonne erreur doit être :
+\begin{itemize}
+    \item explicite,
+    \item stable,
+    \item exploitable côté client.
+\end{itemize}
+
+Exemple bon design :
+\begin{lstlisting}[language=json]
+{
+  "detail": "LICENSE_EXPIRED"
+}
+\end{lstlisting}
+
+Exemple mauvais design :
+\begin{lstlisting}[language=json]
+{
+  "error": "something went wrong"
+}
+\end{lstlisting}
+
+\subsection*{0.16 Logs, observabilité et traçabilité}
+\addcontentsline{toc}{subsection}{0.16 Logs, observabilité et traçabilité}
+
+En prod, tu dois savoir :
+\begin{itemize}
+    \item qui a appelé quoi,
+    \item quand,
+    \item avec quel résultat,
+    \item combien de temps ça a pris.
+\end{itemize}
+
+Concepts associés :
+\begin{itemize}
+    \item logs applicatifs,
+    \item métriques (latence, taux refus),
+    \item traces distribuées (si microservices).
+\end{itemize}
+
+\subsection*{0.17 Sécurité applicative de base (minimum vital)}
+\addcontentsline{toc}{subsection}{0.17 Sécurité applicative de base (minimum vital)}
+
+Checklist minimale :
+\begin{itemize}
+    \item HTTPS en production,
+    \item secrets via variables d'environnement,
+    \item validation stricte des entrées,
+    \item limitation de débit (rate limiting),
+    \item authentification des endpoints admin,
+    \item rotation périodique des secrets.
+\end{itemize}
+
+\subsection*{0.18 Performance : ce qu'il faut comprendre sans complexifier}
+\addcontentsline{toc}{subsection}{0.18 Performance : ce qu'il faut comprendre sans complexifier}
+
+La performance est souvent un compromis :
+\begin{itemize}
+    \item sécurité,
+    \item latence,
+    \item coût infra,
+    \item simplicité.
+\end{itemize}
+
+Pour un MVP, vise la clarté d'abord, puis optimise avec des métriques réelles.
+
+\subsection*{0.19 Scalabilité : verticale vs horizontale}
+\addcontentsline{toc}{subsection}{0.19 Scalabilité : verticale vs horizontale}
+
+\textbf{Verticale} : machine plus puissante.\\
+\textbf{Horizontale} : plusieurs instances.
+
+Ton architecture FastAPI stateless facilite la montée horizontale plus tard.
+
+\subsection*{0.20 Cycle de test logiciel (mentalité pro)}
+\addcontentsline{toc}{subsection}{0.20 Cycle de test logiciel (mentalité pro)}
+
+Toujours tester en couches :
+\begin{enumerate}
+    \item test de santé,
+    \item test fonctionnel happy path,
+    \item tests d'erreur ciblés,
+    \item test de non-régression après modification.
+\end{enumerate}
+
+\subsection*{0.21 Swagger/OpenAPI : pourquoi c'est puissant}
+\addcontentsline{toc}{subsection}{0.21 Swagger/OpenAPI : pourquoi c'est puissant}
+
+Swagger est une documentation interactive.
+
+Avantages :
+\begin{itemize}
+    \item tu testes sans écrire de client,
+    \item tu vois les schémas,
+    \item tu détectes rapidement les erreurs de payload.
+\end{itemize}
+
+\subsection*{0.22 Design produit : mode strict vs mode dégradé}
+\addcontentsline{toc}{subsection}{0.22 Design produit : mode strict vs mode dégradé}
+
+Quand la validation échoue, tu peux :
+\begin{itemize}
+    \item bloquer totalement,
+    \item limiter certaines fonctionnalités,
+    \item autoriser temporairement (grace period).
+\end{itemize}
+
+Ce choix dépend du métier et de l'expérience utilisateur attendue.
+
+\subsection*{0.23 Mini lexique pour ne plus bloquer}
+\addcontentsline{toc}{subsection}{0.23 Mini lexique pour ne plus bloquer}
+
+\begin{itemize}
+    \item \textbf{Endpoint} : URL d'action API.
+    \item \textbf{Payload} : données envoyées.
+    \item \textbf{Schema} : structure attendue des données.
+    \item \textbf{Fingerprint} : empreinte machine.
+    \item \textbf{Revoke} : invalider explicitement une licence.
+    \item \textbf{TTL} : durée de vie d'un token.
+    \item \textbf{Commit} : validation transaction DB.
+\end{itemize}
+
+\subsection*{0.24 Exercices d'entraînement (avec corrigé rapide)}
+\addcontentsline{toc}{subsection}{0.24 Exercices d'entraînement (avec corrigé rapide)}
+
+\textbf{Exercice 1 :} différence entre hash et chiffrement ?\\
+\textbf{Corrigé :} hash = irréversible, chiffrement = réversible avec clé.
+
+\textbf{Exercice 2 :} pourquoi utiliser UTC ?\\
+\textbf{Corrigé :} éviter les incohérences fuseau et comparer correctement les dates.
+
+\textbf{Exercice 3 :} un client reçoit LICENSE\_REVOKED. Que faire côté app ?\\
+\textbf{Corrigé :} message clair + mode restreint/blocage selon politique produit.
+
+\textbf{Exercice 4 :} où placer la règle max activations ?\\
+\textbf{Corrigé :} côté serveur, pour contrôle centralisé.
+
+\textbf{Exercice 5 :} pourquoi le endpoint check est périodique ?\\
+\textbf{Corrigé :} appliquer révocation/expiration en cours d'usage.
+
+\begin{resumebox}
+Si tu maîtrises ce chapitre 0, la suite du document devient beaucoup plus facile.\\
+Tu ne lis plus "des commandes", tu comprends "des décisions d'architecture".
+\end{resumebox}
+
+\newpage
+
+% ==================================================
+\section{Comment lire ce document}
+
+\begin{simplebox}
+Ce document est conçu pour toi si tu pars de zéro. On commence en \textbf{langage simple}, puis on approfondit progressivement.
+\end{simplebox}
+
+Tu trouveras dans chaque chapitre :
+\begin{itemize}
+    \item une explication intuitive,
+    \item les concepts techniques essentiels,
+    \item l'application directe sur \textbf{ton MVP},
+    \item des manipulations à faire toi-même.
+\end{itemize}
+
+\begin{objectifbox}
+À la fin de ce document, tu dois pouvoir :
+\begin{enumerate}
+    \item expliquer le rôle de chaque endpoint,
+    \item tester le MVP seul sans aide,
+    \item comprendre pourquoi ce système peut licenser des apps de n'importe quel langage,
+    \item présenter le fonctionnement en soutenance de stage avec confiance.
+\end{enumerate}
+\end{objectifbox}
+
+% ==================================================
+\section{Vision ultra simple : c'est quoi ce MVP ?}
+
+\begin{simplebox}
+Imagine un vigile à l'entrée d'un bâtiment :
+\begin{itemize}
+    \item l'\textbf{application cliente} = la personne qui veut entrer,
+    \item la \textbf{clé de licence} = le badge,
+    \item le \textbf{serveur de licensing} = le vigile,
+    \item la \textbf{base de données} = le registre officiel des badges.
+\end{itemize}
+Le MVP répond à une seule question : \textbf{est-ce que cette app a le droit de fonctionner ?}
+\end{simplebox}
+
+\subsection{Ce que le système fait}
+\begin{enumerate}
+    \item Un admin crée une licence.
+    \item Un client active cette licence sur une machine.
+    \item L'app vérifie périodiquement que la licence est encore valide.
+    \item L'admin peut révoquer la licence à tout moment.
+\end{enumerate}
+
+\subsection{Pourquoi c'est universel (tous langages/frameworks)}
+Parce que la communication se fait en \textbf{HTTP + JSON}, standards supportés partout.
+
+\begin{resumebox}
+Le MVP n'est pas attaché à React, Java, Python, C\#, etc.\\
+Tant qu'une app sait appeler une API HTTP, elle peut être licenciée par ce serveur.
+\end{resumebox}
+
+% ==================================================
+\section{Les bases que tu dois connaître (version débutant)}
+
+\begin{objectifbox}
+Construire des fondations solides : API, HTTP, JSON, DB, hash, JWT.
+\end{objectifbox}
+
+\subsection{API REST}
+Une API REST est une porte d'entrée réseau.
+
+\begin{itemize}
+    \item \texttt{GET} : lire des informations.
+    \item \texttt{POST} : créer / déclencher une action.
+\end{itemize}
+
+Dans ton MVP, chaque endpoint est une action de licensing.
+
+\subsection{HTTP (statuts importants)}
+\begin{itemize}
+    \item \texttt{200} : succès.
+    \item \texttt{201} : ressource créée.
+    \item \texttt{400} : requête invalide.
+    \item \texttt{403} : refus d'autorisation (ex: licence invalide).
+    \item \texttt{404} : ressource introuvable.
+\end{itemize}
+
+\subsection{JSON}
+Format texte standard pour envoyer/recevoir des données.
+
+Exemple :
+\begin{lstlisting}[language=json]
+{
+  "licenseKey": "ABC123...",
+  "machineFingerprint": "machine-fingerprint-xyz"
+}
+\end{lstlisting}
+
+\subsection{Base de données}
+Tu utilises SQLite dans le MVP (fichier local \texttt{licensing.db}).
+
+Rôle :
+\begin{itemize}
+    \item stocker les licences,
+    \item stocker les activations machine,
+    \item garder l'état officiel.
+\end{itemize}
+
+\subsection{Hashing (SHA-256)}
+\begin{simplebox}
+Le hash transforme une donnée en empreinte irréversible.
+\end{simplebox}
+
+Dans le MVP, la clé de licence est stockée \textbf{hachée} en base (pas en clair), ce qui augmente la sécurité minimale.
+
+\subsection{JWT}
+JWT = petit jeton signé, contenant des informations (ex: \texttt{sub}, \texttt{exp}).
+
+Dans ton MVP :
+\begin{itemize}
+    \item token de validation court (15 minutes),
+    \item signé avec un secret serveur,
+    \item utilisé côté client SDK.
+\end{itemize}
+
+\subsection{Anatomie d'une requête HTTP (très important)}
+Quand une application appelle ton serveur, elle envoie :
+\begin{enumerate}
+    \item une \textbf{méthode} (GET, POST),
+    \item une \textbf{URL} (ex: /v1/sdk/activations),
+    \item des \textbf{headers} (ex: Content-Type: application/json),
+    \item un \textbf{body} JSON (les données métier),
+    \item puis elle reçoit une \textbf{réponse} (code + JSON).
+\end{enumerate}
+
+\begin{simplebox}
+Pense "question/réponse" :
+\begin{itemize}
+    \item Client : "Je veux activer cette licence sur cette machine".
+    \item Serveur : "Oui" ou "Non", avec la raison exacte.
+\end{itemize}
+\end{simplebox}
+
+\subsection{Différence entre authentification et autorisation}
+\begin{itemize}
+    \item \textbf{Authentification} : qui es-tu ?
+    \item \textbf{Autorisation} : as-tu le droit ?
+\end{itemize}
+
+Dans ce MVP, la logique est surtout orientée \textbf{autorisation de licence}. L'auth admin forte sera ajoutée en version plus pro.
+
+\subsection{Pourquoi le hash protège mieux que du texte clair}
+Si tu stockes la clé en clair, une fuite DB expose toutes les licences. Avec SHA-256 :
+\begin{itemize}
+    \item on compare des empreintes,
+    \item on évite de conserver la clé brute en base,
+    \item on réduit le risque en cas d'accès non autorisé à la DB.
+\end{itemize}
+
+\subsection{Temps, expiration et fuseaux horaires}
+Ton code utilise UTC pour éviter les incohérences de fuseau.
+
+\begin{attentionbox}
+En licensing, une mauvaise gestion du temps peut créer des faux refus ou des validations abusives.\\
+Règle pratique : tout stocker et comparer en UTC.
+\end{attentionbox}
+
+% ==================================================
+\section{Architecture du MVP (ton cas concret)}
+
+\begin{objectifbox}
+Comprendre les briques réelles présentes dans ton projet.
+\end{objectifbox}
+
+\subsection{Composants}
+\begin{itemize}
+    \item \textbf{FastAPI} : serveur web.
+    \item \textbf{SQLAlchemy} : accès base de données.
+    \item \textbf{Pydantic} : validation des payloads.
+    \item \textbf{python-jose} : création JWT.
+\end{itemize}
+
+\subsection{Fichiers clés et rôle}
+\begin{itemize}
+    \item \texttt{app/main.py} : démarre l'API, crée les tables au lancement.
+    \item \texttt{app/api/admin.py} : endpoints admin (create/revoke).
+    \item \texttt{app/api/sdk.py} : endpoints client (activate/check).
+    \item \texttt{app/models/license.py} : tables Licence + Activation.
+    \item \texttt{app/core/config.py} : variables de configuration.
+    \item \texttt{app/core/security.py} : logique JWT.
+\end{itemize}
+
+\subsection{Paramètres de config importants}
+\begin{itemize}
+    \item \texttt{DATABASE\_URL=sqlite:///./licensing.db}
+    \item \texttt{JWT\_SECRET=...}
+    \item \texttt{ACCESS\_TOKEN\_TTL\_MINUTES=15}
+\end{itemize}
+
+\begin{attentionbox}
+En production, le \texttt{JWT\_SECRET} doit être fort, privé, et jamais commité publiquement.
+\end{attentionbox}
+
+\subsection{Cycle de vie au démarrage du serveur}
+Quand tu lances \texttt{uvicorn app.main:app --reload} :
+\begin{enumerate}
+    \item FastAPI démarre,
+    \item l'événement startup exécute \texttt{Base.metadata.create_all(...)},
+    \item les tables sont créées si elles n'existent pas,
+    \item les routes admin et sdk deviennent accessibles.
+\end{enumerate}
+
+\subsection{Pourquoi ce choix est bien pour un stage}
+\begin{itemize}
+    \item architecture lisible,
+    \item feedback rapide,
+    \item démonstration facile,
+    \item complexité maîtrisée.
+\end{itemize}
+
+% ==================================================
+\section{Décorticage du code fichier par fichier (niveau prof)}
+
+\begin{objectifbox}
+Comprendre non seulement "ce que fait" le MVP, mais aussi "où" et "pourquoi" dans le code.
+\end{objectifbox}
+
+\subsection{app/main.py}
+Rôle : point d'entrée principal.
+
+Points clés :
+\begin{itemize}
+    \item instancie FastAPI,
+    \item crée les tables au startup,
+    \item expose \texttt{/health},
+    \item monte les routers admin et sdk.
+\end{itemize}
+
+\subsection{app/core/config.py}
+Rôle : centraliser la configuration runtime.
+
+Exemples :
+\begin{itemize}
+    \item URL de base,
+    \item secret JWT,
+    \item durée de vie token.
+\end{itemize}
+
+\subsection{app/core/security.py}
+Rôle : opérations de sécurité minimales.
+
+Fonctions majeures :
+\begin{itemize}
+    \item \texttt{utcnow()} pour un temps uniforme,
+    \item \texttt{create\_validation\_token(...)} pour signer un JWT court.
+\end{itemize}
+
+\subsection{app/models/license.py}
+Rôle : définition des entités SQLAlchemy.
+
+Deux tables clés :
+\begin{itemize}
+    \item \texttt{License} : contrat métier,
+    \item \texttt{MachineActivation} : autorisation machine.
+\end{itemize}
+
+\subsection{app/api/admin.py}
+Rôle : gestion par l'éditeur.
+
+Endpoints :
+\begin{itemize}
+    \item création licence,
+    \item révocation licence.
+\end{itemize}
+
+Détail important : la clé brute est générée puis hashée, et seule la version hashée est stockée.
+
+\subsection{app/api/sdk.py}
+Rôle : interface consommée par l'application cliente.
+
+Endpoints :
+\begin{itemize}
+    \item activation,
+    \item check de validité.
+\end{itemize}
+
+Règles métier principales :
+\begin{itemize}
+    \item refus si licence inconnue/révoquée/expirée,
+    \item refus si limite d'activation atteinte,
+    \item refus si machine non autorisée,
+    \item succès avec token et fenêtres temporelles si tout est conforme.
+\end{itemize}
+
+\subsection{app/schemas/license.py}
+Rôle : contrat d'entrée/sortie de l'API (validation Pydantic).
+
+Avantage :
+\begin{itemize}
+    \item payloads uniformes,
+    \item erreurs claires,
+    \item documentation Swagger fiable.
+\end{itemize}
+
+% ==================================================
+\section{Modèle de données expliqué simplement}
+
+\subsection{Table \texttt{licenses}}
+Contient le contrat de licence.
+
+Champs clés :
+\begin{itemize}
+    \item \texttt{id} : identifiant unique.
+    \item \texttt{license\_key\_hash} : hash de la clé.
+    \item \texttt{plan} : \texttt{PERPETUAL} ou \texttt{SUBSCRIPTION}.
+    \item \texttt{status} : \texttt{ACTIVE}, \texttt{REVOKED}, etc.
+    \item \texttt{max\_activations} : nombre max de machines actives.
+    \item \texttt{starts\_at}, \texttt{expires\_at} : validité temporelle.
+    \item \texttt{grace\_period\_hours} : tolérance hors-ligne.
+\end{itemize}
+
+\subsection{Table \texttt{machine\_activations}}
+Contient les machines activées pour une licence.
+
+Champs clés :
+\begin{itemize}
+    \item \texttt{license\_id} : vers la licence.
+    \item \texttt{machine\_fingerprint\_hash} : empreinte machine hachée.
+    \item \texttt{status} : état de l'activation.
+    \item \texttt{last\_validated\_at} : dernière vérification réussie.
+\end{itemize}
+
+\begin{resumebox}
+Une licence = règle commerciale.\\
+Une activation = machine autorisée à utiliser cette licence.
+\end{resumebox}
+
+% ==================================================
+\section{Endpoints du MVP (du plus simple au plus important)}
+
+\subsection{1) \texttt{GET /health}}
+\textbf{Rôle :} vérifier que le serveur est vivant.
+
+Réponse type :
+\begin{lstlisting}[language=json]
+{"status":"ok","service":"Licensing API"}
+\end{lstlisting}
+
+\subsection{2) \texttt{POST /v1/admin/licenses}}
+\textbf{Rôle :} créer une licence.
+
+Payload exemple :
+\begin{lstlisting}[language=json]
+{
+  "productId":"11111111-1111-1111-1111-111111111111",
+  "customerId":"22222222-2222-2222-2222-222222222222",
+  "plan":"SUBSCRIPTION",
+  "startsAt":"2026-03-27T00:00:00Z",
+  "expiresAt":"2026-04-27T00:00:00Z",
+  "maxActivations":1,
+  "gracePeriodHours":72
+}
+\end{lstlisting}
+
+Particularité importante :
+\begin{itemize}
+    \item la réponse contient \texttt{issuedLicenseKey} (la clé brute à transmettre au client),
+    \item mais la base ne garde que le hash.
+\end{itemize}
+
+\subsection{3) \texttt{POST /v1/sdk/activations}}
+\textbf{Rôle :} activer une licence sur une machine.
+
+Payload exemple :
+\begin{lstlisting}[language=json]
+{
+  "licenseKey":"<cle_recue>",
+  "machineFingerprint":"machine-fingerprint-abc-1234567890",
+  "machineLabel":"ANASS-PC",
+  "appVersion":"0.1.0",
+  "osName":"Windows"
+}
+\end{lstlisting}
+
+Vérifications côté serveur :
+\begin{enumerate}
+    \item clé existe ?
+    \item licence révoquée ?
+    \item licence expirée ?
+    \item limite d'activations atteinte ?
+\end{enumerate}
+
+Si OK :
+\begin{itemize}
+    \item enregistre/maj activation machine,
+    \item renvoie \texttt{validationToken}, \texttt{nextCheckAt}, \texttt{graceUntil}.
+\end{itemize}
+
+\subsection{4) \texttt{POST /v1/sdk/validations/check}}
+\textbf{Rôle :} vérifier en continu la validité.
+
+Réponses possibles :
+\begin{itemize}
+    \item \texttt{OK}
+    \item \texttt{LICENSE\_NOT\_FOUND}
+    \item \texttt{LICENSE\_REVOKED}
+    \item \texttt{LICENSE\_EXPIRED}
+    \item \texttt{MACHINE\_MISMATCH}
+\end{itemize}
+
+\subsection{5) \texttt{POST /v1/admin/licenses/\{license\_id\}/revoke}}
+\textbf{Rôle :} bloquer la licence.
+
+Effet : l'état passe \texttt{REVOKED}, et la prochaine vérification client retourne \texttt{LICENSE\_REVOKED}.
+
+% ==================================================
+\section{Cycle complet d'une licence (scénario réel)}
+
+\begin{pratiquebox}
+Scénario d'exploitation standard dans ton MVP :
+\end{pratiquebox}
+
+\begin{enumerate}
+    \item Admin crée une licence.
+    \item Le client reçoit \texttt{issuedLicenseKey}.
+    \item L'app client s'active avec sa fingerprint machine.
+    \item L'app fait des checks périodiques.
+    \item En cas d'abus ou impayé : admin révoque.
+    \item Check suivant : refus propre et traçable.
+\end{enumerate}
+
+\begin{resumebox}
+Ce cycle est suffisant pour un MVP crédible de stage : il couvre création, contrôle d'accès, et révocation.
+\end{resumebox}
+
+\subsection{Trace détaillée minute par minute}
+\textbf{T0} : l'admin crée la licence.\\
+\textbf{T1} : le client reçoit la clé brute.\\
+\textbf{T2} : activation initiale depuis la machine du client.\\
+\textbf{T3} : le serveur enregistre la machine et renvoie token + prochaine vérification.\\
+\textbf{T4} : l'app appelle périodiquement check.\\
+\textbf{T5} : si admin révoque, la vérification suivante bascule en refus.
+
+\begin{simplebox}
+Ce comportement est volontaire : la révocation est appliquée de façon centralisée et devient visible dès le prochain check.
+\end{simplebox}
+
+% ==================================================
+\section{Schémas visuels (pour tout retenir rapidement)}
+
+\begin{objectifbox}
+Transformer le fonctionnement du MVP en images mentales simples à mémoriser.
+\end{objectifbox}
+
+\subsection{Schéma 1 : architecture globale}
+
+\begin{center}
+\begin{tikzpicture}[
+    node distance=14mm,
+    box/.style={draw=primary, rounded corners=2mm, thick, align=center, minimum width=34mm, minimum height=11mm, fill=blue!4},
+    db/.style={draw=accent, cylinder, shape border rotate=90, aspect=0.28, minimum height=11mm, minimum width=24mm, align=center, fill=green!5},
+    arrow/.style={-Latex, thick, color=primary}
+]
+
+\node[box] (admin) {Admin\\(éditeur)};
+\node[box, right=26mm of admin] (api) {API Licensing\\FastAPI};
+\node[db, right=26mm of api] (db) {SQLite\\licensing.db};
+\node[box, below=16mm of api] (sdk) {Application cliente\\(SDK intégré)};
+
+\draw[arrow] (admin) -- node[above,sloped]{create / revoke} (api);
+\draw[arrow] (sdk) -- node[left]{activate / check} (api);
+\draw[arrow] (api) -- node[above]{read / write} (db);
+
+\begin{scope}[on background layer]
+    \node[draw=primary!50, rounded corners=3mm, inner sep=6mm, fit=(admin)(api)(db)(sdk)] {};
+\end{scope}
+
+\end{tikzpicture}
+\end{center}
+
+\begin{simplebox}
+Lis ce schéma comme ça :
+\begin{itemize}
+        \item l'admin pilote les décisions (créer/révoquer),
+        \item l'application cliente demande l'autorisation d'exécuter,
+        \item l'API décide,
+        \item la base garde la vérité métier.
+\end{itemize}
+\end{simplebox}
+
+\subsection{Schéma 2 : séquence complète create \textrightarrow{} activate \textrightarrow{} check \textrightarrow{} revoke}
+
+\begin{center}
+\begin{tikzpicture}[
+    x=1cm,
+    y=1cm,
+    lifeline/.style={draw=gray!70, dashed},
+    actor/.style={draw=primary, rounded corners=1mm, fill=blue!4, minimum width=24mm, minimum height=8mm, align=center},
+    msg/.style={-Latex, thick, color=primary},
+    note/.style={draw=accent, fill=green!4, rounded corners=1mm, align=left, inner sep=2mm}
+]
+
+% Acteurs
+\node[actor] (a1) at (0,0) {Admin};
+\node[actor] (a2) at (5.5,0) {API Licensing};
+\node[actor] (a3) at (11,0) {App Cliente};
+
+% Lifelines
+\draw[lifeline] (0,-0.3) -- (0,-8.8);
+\draw[lifeline] (5.5,-0.3) -- (5.5,-8.8);
+\draw[lifeline] (11,-0.3) -- (11,-8.8);
+
+% Messages
+\draw[msg] (0,-1.0) -- (5.5,-1.0) node[midway,above,sloped]{POST /v1/admin/licenses};
+\draw[msg] (5.5,-1.6) -- (0,-1.6) node[midway,below,sloped]{201 + issuedLicenseKey};
+
+\draw[msg] (11,-2.8) -- (5.5,-2.8) node[midway,above,sloped]{POST /v1/sdk/activations};
+\draw[msg] (5.5,-3.4) -- (11,-3.4) node[midway,below,sloped]{200 + validationToken};
+
+\draw[msg] (11,-4.6) -- (5.5,-4.6) node[midway,above,sloped]{POST /v1/sdk/validations/check};
+\draw[msg] (5.5,-5.2) -- (11,-5.2) node[midway,below,sloped]{200 + reasonCode=OK};
+
+\draw[msg] (0,-6.4) -- (5.5,-6.4) node[midway,above,sloped]{POST /v1/admin/licenses/{id}/revoke};
+\draw[msg] (5.5,-7.0) -- (0,-7.0) node[midway,below,sloped]{200 + status=REVOKED};
+
+\draw[msg] (11,-8.0) -- (5.5,-8.0) node[midway,above,sloped]{POST /v1/sdk/validations/check};
+\draw[msg] (5.5,-8.6) -- (11,-8.6) node[midway,below,sloped]{200 + reasonCode=LICENSE\_REVOKED};
+
+% Note
+\node[note] at (5.5,-7.8) {Idée clé : la révocation prend effet\ à la prochaine vérification.};
+
+\end{tikzpicture}
+\end{center}
+
+\subsection{Schéma 3 : arbre de décision du endpoint check}
+
+\begin{center}
+\begin{tikzpicture}[
+    node distance=7mm and 10mm,
+    decision/.style={diamond, draw=primary, fill=blue!4, aspect=2, align=center, inner sep=1.5mm},
+    resultok/.style={rectangle, draw=accent, fill=green!7, rounded corners=1mm, align=center, minimum width=32mm, minimum height=6mm},
+    resultko/.style={rectangle, draw=warn, fill=red!6, rounded corners=1mm, align=center, minimum width=38mm, minimum height=6mm},
+    flow/.style={-Latex, thick, color=primary}
+]
+
+\node[decision] (d1) {Licence\ existe ?};
+\node[decision, below left=of d1] (d2) {Révoquée ?};
+\node[decision, below right=of d1] (d3) {Expirée ?};
+\node[decision, below=13mm of d2] (d4) {Machine\ autorisée ?};
+
+\node[resultko, left=20mm of d2] (k1) {LICENSE\_NOT\_FOUND};
+\node[resultko, below left=of d4] (k2) {LICENSE\_REVOKED};
+\node[resultko, below right=of d4] (k3) {LICENSE\_EXPIRED};
+\node[resultko, right=20mm of d4] (k4) {MACHINE\_MISMATCH};
+\node[resultok, below=16mm of d4] (ok) {OK};
+
+\draw[flow] (d1) -- node[above]{non} (k1);
+\draw[flow] (d1) -- node[left]{oui} (d2);
+
+\draw[flow] (d2) -- node[left]{oui} (k2);
+\draw[flow] (d2.east) -- ++(0.7,0) |- node[pos=0.2,right]{non} (d3.west);
+
+\draw[flow] (d3) -- node[right]{oui} (k3);
+\draw[flow] (d3.west) -- ++(-0.7,0) |- node[pos=0.2,left]{non} (d4.east);
+
+\draw[flow] (d4) -- node[above]{non} (k4);
+\draw[flow] (d4) -- node[right]{oui} (ok);
+
+\end{tikzpicture}
+\end{center}
+
+\begin{resumebox}
+Astuce mémoire : le endpoint check est un \textbf{entonnoir de validation}.\\
+Il élimine les cas invalides un par un, puis renvoie \texttt{OK} seulement à la fin.
+\end{resumebox}
+
+% ==================================================
+\section{Manipulations pas à pas : tester toi-même}
+
+\begin{objectifbox}
+Tu dois pouvoir exécuter les tests sans dépendre de personne.
+\end{objectifbox}
+
+\subsection{Étape 0 : prérequis (checklist de départ)}
+Avant de tester, vérifie ces points :
+\begin{enumerate}
+    \item Tu es dans le dossier du projet.
+    \item Python est installé.
+    \item Les dépendances sont installées.
+\end{enumerate}
+
+Commande :
+\begin{lstlisting}
+pip install -r requirements.txt
+\end{lstlisting}
+
+\begin{simplebox}
+Objectif de cette étape : éviter de perdre du temps plus tard sur des erreurs d'environnement.
+\end{simplebox}
+
+\subsection{Étape 1 : lancer le serveur et valider qu'il tourne}
+Lance l'API :
+\begin{lstlisting}
+uvicorn app.main:app --reload
+\end{lstlisting}
+
+Tu dois voir dans le terminal des logs de démarrage (server started, application startup complete).
+
+Vérification rapide :
+\begin{itemize}
+    \item Swagger UI : \url{http://127.0.0.1:8000/docs}
+    \item Health check : \url{http://127.0.0.1:8000/health}
+\end{itemize}
+
+Si \texttt{/health} renvoie \texttt{\{"status":"ok"...\}}, tu peux continuer.
+
+\subsection{Étape 2 : comprendre l'écran Swagger (avant de cliquer partout)}
+
+Quand tu ouvres \texttt{/docs}, tu vois :
+\begin{itemize}
+    \item des groupes d'endpoints (Admin, SDK),
+    \item un bouton \texttt{Try it out} pour éditer les entrées,
+    \item un bouton \texttt{Execute} pour envoyer la requête,
+    \item la réponse en bas (code HTTP + body + curl généré).
+\end{itemize}
+
+\begin{pratiquebox}
+Rituel Swagger recommandé (à chaque endpoint) :
+\begin{enumerate}
+    \item Ouvrir l'endpoint.
+    \item Cliquer \texttt{Try it out}.
+    \item Remplir le JSON proprement.
+    \item Cliquer \texttt{Execute}.
+    \item Lire \textbf{d'abord} le code HTTP, puis le body.
+\end{enumerate}
+\end{pratiquebox}
+
+\subsection{Étape 3 : scénario principal complet dans Swagger (clic par clic)}
+
+\subsubsection*{3.1 Appel 1 -- Créer une licence}
+Endpoint : \texttt{POST /v1/admin/licenses}
+
+Actions :
+\begin{enumerate}
+    \item Ouvre l'endpoint.
+    \item Clique \texttt{Try it out}.
+    \item Remplace le JSON par :
+\end{enumerate}
+
+\begin{lstlisting}[language=json]
+{
+  "productId": "11111111-1111-1111-1111-111111111111",
+  "customerId": "22222222-2222-2222-2222-222222222222",
+  "plan": "SUBSCRIPTION",
+  "startsAt": "2026-03-27T00:00:00Z",
+  "expiresAt": "2026-04-27T00:00:00Z",
+  "maxActivations": 1,
+  "gracePeriodHours": 72
+}
+\end{lstlisting}
+
+\begin{enumerate}[resume]
+    \item Clique \texttt{Execute}.
+\end{enumerate}
+
+Ce que tu dois vérifier :
+\begin{itemize}
+    \item code \texttt{201},
+    \item présence de \texttt{id},
+    \item présence de \texttt{issuedLicenseKey}.
+\end{itemize}
+
+\textbf{Important :} copie et garde :
+\begin{itemize}
+    \item \texttt{id} (licence),
+    \item \texttt{issuedLicenseKey} (clé brute).
+\end{itemize}
+
+\begin{attentionbox}
+Si tu vois \texttt{500 Internal Server Error} sur cet appel alors que le JSON est correct, le problème vient du backend (pas du format Swagger).\\
+Dans la version corrigée du projet, la génération de clé est aléatoire et ce cas ne doit plus apparaître en usage normal.
+\end{attentionbox}
+
+\subsubsection*{3.2 Appel 2 -- Activer la licence sur une machine}
+Endpoint : \texttt{POST /v1/sdk/activations}
+
+JSON :
+\begin{lstlisting}[language=json]
+{
+  "licenseKey": "COLLER_ici_issuedLicenseKey",
+  "machineFingerprint": "machine-fingerprint-abc-1234567890",
+  "machineLabel": "ANASS-PC",
+  "appVersion": "0.1.0",
+  "osName": "Windows"
+}
+\end{lstlisting}
+
+Vérifications :
+\begin{itemize}
+    \item code \texttt{200},
+    \item \texttt{status = ACTIVE},
+    \item \texttt{activationId} présent,
+    \item \texttt{validationToken} présent,
+    \item \texttt{nextCheckAt} et \texttt{graceUntil} présents.
+\end{itemize}
+
+\subsubsection*{3.3 Appel 3 -- Vérifier la validité (check normal)}
+Endpoint : \texttt{POST /v1/sdk/validations/check}
+
+JSON :
+\begin{lstlisting}[language=json]
+{
+  "licenseKey": "COLLER_ici_issuedLicenseKey",
+  "machineFingerprint": "machine-fingerprint-abc-1234567890"
+}
+\end{lstlisting}
+
+Vérifications :
+\begin{itemize}
+    \item code \texttt{200},
+    \item \texttt{isValid = true},
+    \item \texttt{reasonCode = OK}.
+\end{itemize}
+
+\subsubsection*{3.4 Appel 4 -- Révoquer la licence}
+Endpoint : \texttt{POST /v1/admin/licenses/\{license\_id\}/revoke}
+
+Actions :
+\begin{enumerate}
+    \item colle l'\texttt{id} de la licence dans le path parameter,
+    \item clique \texttt{Try it out},
+    \item body optionnel :
+\end{enumerate}
+
+\begin{lstlisting}[language=json]
+{
+  "reason": "test stage"
+}
+\end{lstlisting}
+
+\begin{enumerate}[resume]
+    \item clique \texttt{Execute}.
+\end{enumerate}
+
+Vérifications :
+\begin{itemize}
+    \item code \texttt{200},
+    \item \texttt{status = REVOKED}.
+\end{itemize}
+
+\subsubsection*{3.5 Appel 5 -- Re-check après révocation}
+Refais \texttt{POST /v1/sdk/validations/check} avec le même JSON qu'en 3.3.
+
+Vérifications :
+\begin{itemize}
+    \item code \texttt{200},
+    \item \texttt{isValid = false},
+    \item \texttt{reasonCode = LICENSE\_REVOKED}.
+\end{itemize}
+
+\begin{resumebox}
+Si les 5 appels donnent ces résultats, ton MVP fonctionne correctement sur le scénario principal.
+\end{resumebox}
+
+\subsection{Étape 4 : bien lire la réponse Swagger (méthode débutant)}
+Pour éviter les confusions, lis toujours dans cet ordre :
+\begin{enumerate}
+    \item \textbf{Response Code} (200/201/403...),
+    \item \textbf{Response Body} (champs métier),
+    \item \textbf{Response Headers} (facultatif au début).
+\end{enumerate}
+
+Interprétation rapide :
+\begin{itemize}
+    \item \texttt{201} sur create = normal,
+    \item \texttt{200} sur activate/check/revoke = normal,
+    \item \texttt{403} = refus métier (regarde \texttt{detail}),
+    \item \texttt{404} = ressource/path incorrect.
+\end{itemize}
+
+\subsection{Étape 5 : exercices Swagger ciblés (apprendre par erreurs)}
+
+\subsubsection*{Exercice A -- Mauvaise clé}
+Dans \texttt{/v1/sdk/validations/check}, envoie une clé inventée.
+
+Attendu :
+\begin{itemize}
+    \item \texttt{isValid = false},
+    \item \texttt{reasonCode = LICENSE\_NOT\_FOUND}.
+\end{itemize}
+
+\subsubsection*{Exercice B -- Mauvaise machine}
+Même clé valide, mais \texttt{machineFingerprint} différent.
+
+Attendu :
+\begin{itemize}
+    \item \texttt{reasonCode = MACHINE\_MISMATCH}.
+\end{itemize}
+
+\subsubsection*{Exercice C -- Limite activations}
+Crée une licence \texttt{maxActivations = 1}, active machine A, puis tente machine B.
+
+Attendu :
+\begin{itemize}
+    \item activation machine B refusée,
+    \item \texttt{detail = ACTIVATION\_LIMIT\_REACHED}.
+\end{itemize}
+
+\subsection{Étape 6 : erreurs Swagger les plus fréquentes (et correction)}
+\begin{itemize}
+    \item Date invalide : utilise format ISO (ex: \texttt{2026-04-27T00:00:00Z}).
+    \item Oubli de champ obligatoire : relis le schéma affiché par Swagger.
+    \item Mauvais \texttt{licenseId} dans revoke : vérifie l'id copié depuis create.
+    \item Clé mal copiée : recopie \texttt{issuedLicenseKey} sans espaces.
+    \item Serveur arrêté : re-lancer \texttt{uvicorn}.
+\end{itemize}
+
+\begin{attentionbox}
+Quand ça bloque, ne change pas 10 choses à la fois.\\
+Change un seul paramètre, reteste, puis compare le résultat.
+\end{attentionbox}
+
+\subsection{Étape 7 : équivalent PowerShell (après Swagger)}
+Une fois que le flow Swagger est compris, reproduis-le en script pour automatiser.
+
+Pourquoi faire ça ?
+\begin{itemize}
+    \item rejouer vite les tests,
+    \item préparer une démo fiable,
+    \item créer une base de futurs tests automatiques.
+\end{itemize}
+
+\subsection{Étape 8 : vérifier la base locale}
+Le fichier \texttt{licensing.db} est créé dans la racine du projet.
+
+Tu peux l'ouvrir avec un viewer SQLite pour confirmer visuellement :
+\begin{itemize}
+    \item une ligne licence dans \texttt{licenses},
+    \item une ligne activation dans \texttt{machine\_activations},
+    \item statut mis à jour à \texttt{REVOKED} après revoke.
+\end{itemize}
+
+\subsection{Étape 9 : checklist finale "je maîtrise Swagger"}
+Tu peux dire que tu maîtrises cette partie si tu sais :
+\begin{enumerate}
+    \item exécuter les 5 appels sans aide,
+    \item expliquer pourquoi chaque appel existe,
+    \item prédire le \texttt{reasonCode} attendu sur un cas d'erreur,
+    \item relier ce que tu vois dans Swagger avec ce qui est stocké en DB.
+\end{enumerate}
+
+% ==================================================
+\section{Tests fonctionnels recommandés (checklist stage)}
+
+\begin{enumerate}
+    \item \textbf{Happy path} : create \textrightarrow{} activate \textrightarrow{} check = OK.
+    \item \textbf{Révocation} : revoke \textrightarrow{} check = LICENSE\_REVOKED.
+    \item \textbf{Expiration} : mettre \texttt{expiresAt} passé \textrightarrow{} check = LICENSE\_EXPIRED.
+    \item \textbf{Clé inconnue} : check avec mauvaise clé \textrightarrow{} LICENSE\_NOT\_FOUND.
+    \item \textbf{Mauvaise machine} : check avec autre fingerprint \textrightarrow{} MACHINE\_MISMATCH.
+    \item \textbf{Limite activations} : \texttt{maxActivations=1} puis tentative 2\ieme{} machine \textrightarrow{} ACTIVATION\_LIMIT\_REACHED.
+\end{enumerate}
+
+\begin{resumebox}
+Si ces 6 tests passent, ton MVP est déjà démontrable de manière sérieuse.
+\end{resumebox}
+
+\subsection{Table de vérité rapide des refus}
+\begin{center}
+\begin{tabular}{|l|l|l|}
+\hline
+Condition & Endpoint typique & Réponse attendue \\
+\hline
+Clé introuvable & activation/check & LICENSE\_NOT\_FOUND \\
+Licence révoquée & activation/check & LICENSE\_REVOKED \\
+Licence expirée & activation/check & LICENSE\_EXPIRED \\
+Machine non activée & check & MACHINE\_MISMATCH \\
+Trop d'activations & activation & ACTIVATION\_LIMIT\_REACHED \\
+\hline
+\end{tabular}
+\end{center}
+
+% ==================================================
+\section{Ce qui est déjà bien dans ce MVP}
+
+\begin{itemize}
+    \item Architecture claire et compréhensible.
+    \item Flux métier complet minimum.
+    \item Hash des clés (pas de stockage en clair).
+    \item Révocation effective.
+    \item Token JWT de validation court.
+\end{itemize}
+
+% ==================================================
+\section{Limites normales d'un MVP (et pourquoi c'est acceptable)}
+
+\begin{itemize}
+    \item Pas d'auth admin forte (endpoints admin ouverts).
+    \item SQLite local (bien pour dev, pas pour prod multi-instance).
+    \item Pas de migrations versionnées (Alembic).
+    \item Pas d'audit complet persisté des événements.
+    \item Sécurité client (anti-tamper/obfuscation avancée) non finalisée.
+\end{itemize}
+
+\begin{simplebox}
+Un MVP n'est pas la version finale. Son but est de valider la logique métier de bout en bout rapidement et proprement.
+\end{simplebox}
+
+% ==================================================
+\section{Debug : quand ça ne marche pas}
+
+\subsection{Méthode de debug professionnelle en 5 étapes}
+\begin{enumerate}
+    \item Reproduire précisément le bug (même payload, même ordre).
+    \item Vérifier le code HTTP et le message retour.
+    \item Vérifier l'état en base (license, status, activation).
+    \item Isoler si le problème vient de la donnée, du code, ou de l'ordre des appels.
+    \item Corriger puis rejouer au moins 2 scénarios (happy path + cas d'échec).
+\end{enumerate}
+
+\subsection{Symptômes fréquents et causes probables}
+\begin{itemize}
+    \item Activation refusée alors que la clé semble bonne : clé brute perdue/modifiée.
+    \item Check KO après activation : fingerprint différent entre activate et check.
+    \item Expiration inattendue : confusion UTC/locale sur \texttt{expiresAt}.
+    \item Résultats incohérents : base locale ancienne non nettoyée entre tests.
+\end{itemize}
+
+\subsection{Serveur ne démarre pas}
+\begin{itemize}
+    \item vérifier l'installation : \texttt{pip install -r requirements.txt}
+    \item vérifier la commande : \texttt{uvicorn app.main:app --reload}
+\end{itemize}
+
+\subsection{Erreur 403 à l'activation}
+Regarder la valeur de \texttt{detail} :
+\begin{itemize}
+    \item \texttt{LICENSE\_NOT\_FOUND}
+    \item \texttt{LICENSE\_REVOKED}
+    \item \texttt{LICENSE\_EXPIRED}
+    \item \texttt{ACTIVATION\_LIMIT\_REACHED}
+\end{itemize}
+
+\subsection{Check renvoie MACHINE\_MISMATCH}
+La fingerprint envoyée au check n'est pas la même que celle utilisée lors de l'activation.
+
+\subsection{Swagger inaccessible}
+Vérifier que le serveur tourne bien sur \texttt{127.0.0.1:8000}.
+
+% ==================================================
+\section{Explication conceptuelle pour soutenance (formulation prête)}
+
+Tu peux expliquer ton projet comme ceci :
+
+\begin{quote}
+\textit{Nous avons implémenté un serveur de licensing indépendant de la technologie cliente. Le client, quelle que soit sa stack, interagit via une API REST. Une licence est créée côté admin, activée sur une empreinte machine, puis validée périodiquement. Le serveur applique les règles métier (expiration, révocation, limite d'activations) et renvoie une décision explicite. Cette architecture permet un contrôle centralisé et une intégration multi-langage.}
+\end{quote}
+
+% ==================================================
+\section{Roadmap d'apprentissage personnelle (conseillée)}
+
+\begin{enumerate}
+    \item Maîtriser complètement le flux MVP actuel.
+    \item Comprendre SQL de base (SELECT, INSERT, UPDATE).
+    \item Ajouter auth admin JWT.
+    \item Passer à PostgreSQL + migrations Alembic.
+    \item Ajouter logs d'audit et observabilité.
+    \item Ajouter stratégie offline plus robuste et signature asymétrique.
+\end{enumerate}
+
+\begin{objectifbox}
+Règle d'or : chaque amélioration doit être testée avec un scénario métier concret, pas seulement "ça compile".
+\end{objectifbox}
+
+\subsection{Parcours d'apprentissage sur 14 jours (débutant total)}
+\textbf{Jours 1-2} : comprendre HTTP/JSON + exécuter tous les endpoints manuellement.\\
+\textbf{Jours 3-4} : relire les routes et expliquer chaque condition métier.\\
+\textbf{Jours 5-6} : pratiquer SQL de base sur la DB locale (lecture des tables).\\
+\textbf{Jours 7-8} : écrire un mini script client qui active/check automatiquement.\\
+\textbf{Jours 9-10} : ajouter un nouveau test de refus et le documenter.\\
+\textbf{Jours 11-12} : préparer pitch soutenance (3 min + 8 min technique).\\
+\textbf{Jours 13-14} : révision globale + répétition démo live sans notes.
+
+\begin{resumebox}
+Si tu suis ce plan, tu passes de "je découvre" à "je maîtrise et je présente".
+\end{resumebox}
+
+% ==================================================
+\section{Intégration dans une application réelle (multi-langage)}
+
+\begin{objectifbox}
+Comprendre concrètement comment brancher ce serveur de licences dans n'importe quelle app.
+\end{objectifbox}
+
+\subsection{Patron d'intégration universel}
+\begin{enumerate}
+        \item Au premier lancement : demander la clé de licence à l'utilisateur.
+        \item Appeler \texttt{/v1/sdk/activations} avec la fingerprint machine.
+        \item Sauvegarder localement le résultat utile (id activation, timestamp, token court).
+        \item À intervalles réguliers : appeler \texttt{/v1/sdk/validations/check}.
+        \item Si check = KO : afficher message clair et basculer mode restreint ou blocage.
+\end{enumerate}
+
+\subsection{Pseudo-code générique client}
+\begin{lstlisting}
+if first_launch:
+        license_key = ask_user()
+        activation = POST /v1/sdk/activations
+        if activation.status != ACTIVE:
+                block_app()
+
+every X minutes:
+        check = POST /v1/sdk/validations/check
+        if check.reasonCode != OK:
+                block_or_restrict_app()
+\end{lstlisting}
+
+\subsection{Exemple minimal JavaScript (Node/Electron côté client)}
+\begin{lstlisting}
+const payload = {
+    licenseKey,
+    machineFingerprint,
+    appVersion: "0.1.0",
+    osName: process.platform
+};
+
+const res = await fetch("http://127.0.0.1:8000/v1/sdk/activations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+});
+
+const data = await res.json();
+if (!res.ok) {
+    throw new Error(data.detail || "Activation refusée");
+}
+\end{lstlisting}
+
+\subsection{Exemple minimal Python client}
+\begin{lstlisting}
+import requests
+
+payload = {
+        "licenseKey": license_key,
+        "machineFingerprint": fingerprint,
+        "appVersion": "0.1.0",
+        "osName": "Windows"
+}
+
+r = requests.post("http://127.0.0.1:8000/v1/sdk/activations", json=payload, timeout=10)
+data = r.json()
+if r.status_code != 200:
+        raise RuntimeError(data.get("detail", "Activation refusée"))
+\end{lstlisting}
+
+\begin{attentionbox}
+Toujours prévoir un message utilisateur compréhensible : "Licence expirée", "Licence révoquée", etc.\\
+Ne jamais afficher des messages techniques bruts au client final en production.
+\end{attentionbox}
+
+% ==================================================
+\section{Mini FAQ (questions que tu vas forcément te poser)}
+
+\textbf{Q1. Pourquoi retourner la clé brute à la création ?}\\
+Pour la remettre au client final une seule fois. Ensuite, le serveur ne garde que le hash.
+
+\textbf{Q2. Pourquoi faire un check périodique ?}\\
+Pour pouvoir appliquer la révocation et détecter les cas non conformes en cours d'usage.
+
+\textbf{Q3. Pourquoi ce système marche avec n'importe quelle app ?}\\
+Parce qu'il est piloté par HTTP/JSON (standards universels), pas par un framework spécifique.
+
+\textbf{Q4. Est-ce déjà sécurisé production ?}\\
+Non, pas encore. C'est un MVP solide. La production demande des couches supplémentaires (auth, hardening, monitoring, etc.).
+
+% ==================================================
+\section{Conclusion}
+
+\begin{resumebox}
+Tu as maintenant une vue complète :
+\begin{itemize}
+    \item \textbf{conceptuelle} (à quoi sert chaque brique),
+    \item \textbf{technique} (comment le code est organisé),
+    \item \textbf{pratique} (comment tester seul),
+    \item \textbf{pédagogique} (comment l'expliquer en soutenance).
+\end{itemize}
+\end{resumebox}
+
+Prochaine étape idéale : rejouer les manipulations de test sans aide, puis expliquer oralement le flux complet en 3 minutes.
+
+\newpage
+\section*{Annexe A -- Commandes utiles}
+\addcontentsline{toc}{section}{Annexe A -- Commandes utiles}
+
+\begin{lstlisting}
+# Installer les dépendances
+pip install -r requirements.txt
+
+# Lancer l'API
+uvicorn app.main:app --reload
+
+# Vérifier santé
+# GET http://127.0.0.1:8000/health
+
+# Swagger
+# http://127.0.0.1:8000/docs
+\end{lstlisting}
+
+\section*{Annexe B -- Structure minimale du projet}
+\addcontentsline{toc}{section}{Annexe B -- Structure minimale du projet}
+
+\begin{lstlisting}
+app/
+  main.py
+  api/
+    admin.py
+    sdk.py
+  core/
+    config.py
+    security.py
+  db/
+    session.py
+  models/
+    license.py
+  schemas/
+    license.py
+requirements.txt
+README.md
+\end{lstlisting}
+
+\end{document}

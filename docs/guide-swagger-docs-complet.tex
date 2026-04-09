@@ -1,0 +1,433 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{margin=2.1cm}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{parskip}
+\setlength{\parindent}{0pt}
+
+\definecolor{primary}{HTML}{1F4E79}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  urlcolor=primary,
+  pdftitle={Guide complet Swagger - Licensing API},
+  pdfauthor={Projet Licensing}
+}
+
+\title{Guide complet de la page Swagger\\\large http://127.0.0.1:8000/docs\#/}
+\author{Projet Licensing (MVP)}
+\date{Avril 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Commencer de zéro : comprendre la page sans jargon}
+
+Si tu débutes complètement, retiens cette idée simple:
+la page \texttt{/docs} est une \textbf{page de test interactive} de ton API.
+
+\subsection{C'est quoi une API (version ultra simple)}
+
+Une API, c'est un "serveur qui répond à des questions".
+\begin{itemize}
+  \item Ton application cliente pose une question (requête HTTP).
+  \item Le serveur répond avec des données (souvent JSON).
+  \item Swagger est juste l'interface graphique qui te permet de voir et tester ces questions/réponses.
+\end{itemize}
+
+\subsection{C'est quoi exactement la page \texttt{/docs}} 
+
+Cette page n'est \textbf{pas} ton backend lui-même.
+C'est un \textbf{tableau de bord} qui lit le contrat OpenAPI (\texttt{/openapi.json}) et t'affiche:
+\begin{itemize}
+  \item les routes disponibles,
+  \item les champs à envoyer,
+  \item les réponses possibles,
+  \item les erreurs de validation.
+\end{itemize}
+
+\subsection{Comment lire la page visuellement (de haut en bas)}
+
+Quand tu ouvres \texttt{http://127.0.0.1:8000/docs#/}, tu vois:
+\begin{enumerate}
+  \item \textbf{Le titre API} (ex: Licensing API) et la version.
+  \item \textbf{Des groupes (tags)} comme \texttt{default}, \texttt{Admin}, \texttt{SDK}.
+  \item \textbf{Des endpoints} (GET/POST) que tu peux ouvrir/fermer.
+  \item Pour chaque endpoint: \textbf{Try it out} pour tester.
+  \item En bas: \textbf{Schemas} (le dictionnaire de tous les formats JSON).
+\end{enumerate}
+
+\subsection{Ce que fait chaque zone sur ta page}
+
+\begin{itemize}
+  \item \textbf{default} : opérations générales (ici, santé du service).
+  \item \textbf{Admin} : actions d'administration (créer/révoquer des licences).
+  \item \textbf{SDK} : actions côté application cliente (activer/vérifier une licence).
+  \item \textbf{Schemas} : définition précise des champs JSON (nom, type, obligatoire ou non).
+\end{itemize}
+
+\subsection{Workflow concret (ce que tu fais en pratique)}
+
+Pour ne pas te perdre, lis la page comme un scénario:
+\begin{enumerate}
+  \item Teste d'abord \texttt{GET /health} (vérifier que le serveur répond).
+  \item Crée une licence avec \texttt{POST /v1/admin/licenses}.
+  \item Active-la sur une machine avec \texttt{POST /v1/sdk/activations}.
+  \item Vérifie l'état avec \texttt{POST /v1/sdk/validations/check}.
+  \item Révoque ensuite avec \texttt{POST /v1/admin/licenses/\{license\_id\}/revoke}.
+\end{enumerate}
+
+\subsection{Ce que signifient les codes HTTP (sans stress)}
+
+\begin{itemize}
+  \item \texttt{200}: ça marche.
+  \item \texttt{201}: création réussie (nouvelle ressource créée).
+  \item \texttt{422}: ton JSON ne respecte pas le format attendu (champ manquant, type incorrect, etc.).
+\end{itemize}
+
+\subsection{Pourquoi cette page est importante pour toi}
+
+Même sans coder, cette page te permet:
+\begin{itemize}
+  \item de comprendre \textbf{ce que l'API sait faire},
+  \item de voir \textbf{ce qu'il faut envoyer},
+  \item de vérifier \textbf{ce que tu reçois},
+  \item d'apprendre progressivement le vocabulaire backend.
+\end{itemize}
+
+\newpage
+\section{Objectif du document}
+
+Ce document explique \textbf{tout le contenu affiché dans Swagger UI} à l'adresse:
+\begin{center}
+\url{http://127.0.0.1:8000/docs#/}
+\end{center}
+
+La source exacte utilisée par Swagger est:
+\begin{center}
+\url{http://127.0.0.1:8000/openapi.json}
+\end{center}
+
+\section{Informations globales (en haut de la page)}
+
+\textbf{Lecture débutant :} cette zone te dit "où tu es" et "quelle version de contrat tu lis".
+
+\begin{itemize}
+  \item \textbf{Titre API}: \texttt{Licensing API}
+  \item \textbf{Version}: \texttt{0.1.0}
+  \item \textbf{Spécification OpenAPI}: \texttt{3.1.0}
+  \item \textbf{Sections de tags visibles}: \texttt{default}, \texttt{Admin}, \texttt{SDK}
+\end{itemize}
+
+\section{Endpoints visibles dans Swagger}
+
+\textbf{Lecture débutant :} un endpoint = une action possible que ton application peut appeler.
+
+\subsection{Tag \texttt{default}}
+\begin{itemize}
+  \item \texttt{GET /health} \;--\; \textit{Health}
+\end{itemize}
+
+\subsection{Tag \texttt{Admin}}
+\begin{itemize}
+  \item \texttt{POST /v1/admin/licenses} \;--\; \textit{Create License}
+  \item \texttt{POST /v1/admin/licenses/\{license\_id\}/revoke} \;--\; \textit{Revoke License}
+\end{itemize}
+
+\subsection{Tag \texttt{SDK}}
+\begin{itemize}
+  \item \texttt{POST /v1/sdk/activations} \;--\; \textit{Activate License}
+  \item \texttt{POST /v1/sdk/validations/check} \;--\; \textit{Check Validation}
+\end{itemize}
+
+\section{Détail endpoint par endpoint}
+
+\textbf{Lecture débutant :} dans chaque endpoint, concentre-toi d'abord sur 3 blocs:
+\begin{enumerate}
+  \item \textit{Request body} (ce que tu envoies),
+  \item \textit{Responses} (ce que tu reçois),
+  \item \textit{Schema} associé (format exact).
+\end{enumerate}
+
+\subsection{GET \texttt{/health}}
+\textbf{Résumé}: test de disponibilité API.
+
+\textbf{Réponses}: 
+\begin{itemize}
+  \item \texttt{200}: Successful Response (schéma vide côté OpenAPI généré).
+\end{itemize}
+
+\subsection{POST \texttt{/v1/admin/licenses}}
+\textbf{Tag}: Admin\\
+\textbf{Résumé}: Create License
+
+\textbf{Request body}:
+\begin{itemize}
+  \item Content-Type: \texttt{application/json}
+  \item Schéma: \texttt{CreateLicenseRequest}
+  \item \textbf{Obligatoire}: Oui
+\end{itemize}
+
+\textbf{Réponses}:
+\begin{itemize}
+  \item \texttt{201}: \texttt{LicenseResponse}
+  \item \texttt{422}: \texttt{HTTPValidationError}
+\end{itemize}
+
+\subsection{POST \texttt{/v1/admin/licenses/\{license\_id\}/revoke}}
+\textbf{Tag}: Admin\\
+\textbf{Résumé}: Revoke License
+
+\textbf{Paramètres}:
+\begin{itemize}
+  \item \texttt{license\_id} (\texttt{path}, type \texttt{string}, requis)
+\end{itemize}
+
+\textbf{Request body}:
+\begin{itemize}
+  \item Content-Type: \texttt{application/json}
+  \item Schéma: \texttt{RevokeLicenseRequest} \textbf{ou} \texttt{null}
+  \item \textbf{Obligatoire}: Non
+\end{itemize}
+
+\textbf{Réponses}:
+\begin{itemize}
+  \item \texttt{200}: \texttt{LicenseResponse}
+  \item \texttt{422}: \texttt{HTTPValidationError}
+\end{itemize}
+
+\subsection{POST \texttt{/v1/sdk/activations}}
+\textbf{Tag}: SDK\\
+\textbf{Résumé}: Activate License
+
+\textbf{Request body}:
+\begin{itemize}
+  \item Content-Type: \texttt{application/json}
+  \item Schéma: \texttt{ActivationRequest}
+  \item \textbf{Obligatoire}: Oui
+\end{itemize}
+
+\textbf{Réponses}:
+\begin{itemize}
+  \item \texttt{200}: \texttt{ActivationResponse}
+  \item \texttt{422}: \texttt{HTTPValidationError}
+\end{itemize}
+
+\subsection{POST \texttt{/v1/sdk/validations/check}}
+\textbf{Tag}: SDK\\
+\textbf{Résumé}: Check Validation
+
+\textbf{Request body}:
+\begin{itemize}
+  \item Content-Type: \texttt{application/json}
+  \item Schéma: \texttt{ValidationCheckRequest}
+  \item \textbf{Obligatoire}: Oui
+\end{itemize}
+
+\textbf{Réponses}:
+\begin{itemize}
+  \item \texttt{200}: \texttt{ValidationCheckResponse}
+  \item \texttt{422}: \texttt{HTTPValidationError}
+\end{itemize}
+
+\section{Schémas (section \texttt{Schemas} de Swagger)}
+
+\textbf{Lecture débutant :} cette partie est ton dictionnaire JSON.
+Si un test échoue, c'est souvent ici que tu trouves la cause.
+
+\subsection{CreateLicenseRequest}
+\textbf{Type}: object
+
+\textbf{Champs requis}: 
+\texttt{productId}, \texttt{customerId}, \texttt{plan}, \texttt{startsAt}, \texttt{maxActivations}
+
+\begin{longtable}{p{3.2cm}p{2.5cm}p{8cm}}
+\toprule
+Champ & Type & Détails \\
+\midrule
+productId & string & identifiant produit \\
+customerId & string & identifiant client \\
+plan & string & plan (valeur texte) \\
+startsAt & string(date-time) & date de début \\
+expiresAt & string(date-time) ou null & date de fin optionnelle \\
+maxActivations & integer & min=1, max=100 \\
+gracePeriodHours & integer & min=0, max=720, défaut=72 \\
+\bottomrule
+\end{longtable}
+
+\subsection{LicenseResponse}
+\textbf{Type}: object
+
+\textbf{Champs requis}: 
+\texttt{id}, \texttt{status}, \texttt{plan}, \texttt{maxActivations}, \texttt{startsAt}
+
+\begin{longtable}{p{3.2cm}p{2.5cm}p{8cm}}
+\toprule
+Champ & Type & Détails \\
+\midrule
+id & string & identifiant licence \\
+status & string & état licence \\
+plan & string & plan de licence \\
+maxActivations & integer & quota d'activations \\
+startsAt & string(date-time) & début validité \\
+expiresAt & string(date-time) ou null & fin validité \\
+issuedLicenseKey & string ou null & clé brute (si renvoyée) \\
+\bottomrule
+\end{longtable}
+
+\subsection{RevokeLicenseRequest}
+\textbf{Type}: object
+
+\begin{longtable}{p{3.2cm}p{2.5cm}p{8cm}}
+\toprule
+Champ & Type & Détails \\
+\midrule
+reason & string ou null & motif de révocation \\
+\bottomrule
+\end{longtable}
+
+\subsection{ActivationRequest}
+\textbf{Type}: object
+
+\textbf{Champs requis}: 
+\texttt{licenseKey}, \texttt{machineFingerprint}, \texttt{appVersion}
+
+\begin{longtable}{p{3.2cm}p{2.5cm}p{8cm}}
+\toprule
+Champ & Type & Détails \\
+\midrule
+licenseKey & string & minLength=16 \\
+machineFingerprint & string & minLength=16 \\
+machineLabel & string ou null & label machine \\
+appVersion & string & version application \\
+osName & string ou null & nom OS \\
+\bottomrule
+\end{longtable}
+
+\subsection{ActivationResponse}
+\textbf{Type}: object
+
+\textbf{Champs requis}: 
+\texttt{licenseId}, \texttt{activationId}, \texttt{status}, \texttt{validationToken}, \texttt{nextCheckAt}, \texttt{graceUntil}
+
+\begin{longtable}{p{3.2cm}p{2.5cm}p{8cm}}
+\toprule
+Champ & Type & Détails \\
+\midrule
+licenseId & string & id licence \\
+activationId & string & id activation \\
+status & string & état activation \\
+validationToken & string & token de validation \\
+nextCheckAt & string(date-time) & prochain check recommandé \\
+graceUntil & string(date-time) & limite période de grâce \\
+\bottomrule
+\end{longtable}
+
+\subsection{ValidationCheckRequest}
+\textbf{Type}: object
+
+\textbf{Champs requis}: 
+\texttt{licenseKey}, \texttt{machineFingerprint}
+
+\begin{longtable}{p{3.2cm}p{2.5cm}p{8cm}}
+\toprule
+Champ & Type & Détails \\
+\midrule
+licenseKey & string & clé licence \\
+machineFingerprint & string & empreinte machine \\
+validationToken & string ou null & token optionnel \\
+\bottomrule
+\end{longtable}
+
+\subsection{ValidationCheckResponse}
+\textbf{Type}: object
+
+\textbf{Champs requis}: 
+\texttt{isValid}, \texttt{reasonCode}, \texttt{checkedAt}
+
+\begin{longtable}{p{3.2cm}p{2.5cm}p{8cm}}
+\toprule
+Champ & Type & Détails \\
+\midrule
+isValid & boolean & licence valide ou non \\
+reasonCode & string & code métier de décision \\
+checkedAt & string(date-time) & date de vérification \\
+nextCheckAt & string(date-time) ou null & prochain check \\
+graceUntil & string(date-time) ou null & limite grâce \\
+\bottomrule
+\end{longtable}
+
+\subsection{HTTPValidationError}
+\textbf{Type}: object
+
+\begin{longtable}{p{3.2cm}p{2.5cm}p{8cm}}
+\toprule
+Champ & Type & Détails \\
+\midrule
+detail & array[ValidationError] & liste d'erreurs de validation 422 \\
+\bottomrule
+\end{longtable}
+
+\subsection{ValidationError}
+\textbf{Type}: object
+
+\textbf{Champs requis}: \texttt{loc}, \texttt{msg}, \texttt{type}
+
+\begin{longtable}{p{3.2cm}p{2.5cm}p{8cm}}
+\toprule
+Champ & Type & Détails \\
+\midrule
+loc & array[string|integer] & localisation de l'erreur \\
+msg & string & message lisible \\
+type & string & type d'erreur \\
+\bottomrule
+\end{longtable}
+
+\section{Codes HTTP observés dans Swagger}
+
+\begin{itemize}
+  \item \texttt{200}: réponse OK (health, revoke, activation/check)
+  \item \texttt{201}: création réussie (create license)
+  \item \texttt{422}: erreur de validation du payload/paramètres (schéma \texttt{HTTPValidationError})
+\end{itemize}
+
+\section{Comment lire la page Swagger efficacement}
+
+\begin{enumerate}
+  \item Ouvrir un endpoint, puis cliquer \textit{Try it out}.
+  \item Remplir le JSON selon le schéma affiché dans \textit{Request body}.
+  \item Exécuter \textit{Execute}.
+  \item Lire \textit{Response body}, \textit{Response code}, et \textit{Curl} généré.
+  \item En cas de \texttt{422}, comparer ton JSON aux champs requis du schéma.
+\end{enumerate}
+
+\section{Résumé final}
+
+La page Swagger \texttt{/docs} expose une API licensing structurée en trois zones:
+\texttt{default} (health), \texttt{Admin} (create/revoke), \texttt{SDK} (activate/check),
+avec des schémas Pydantic détaillés et validation automatique via OpenAPI 3.1.
+
+Si tu débutes, utilise ce réflexe:
+\begin{enumerate}
+  \item Comprendre la zone (tag),
+  \item Comprendre l'action (endpoint),
+  \item Comprendre le format (schema),
+  \item Tester, lire le code HTTP, corriger le JSON si besoin.
+\end{enumerate}
+
+\begin{center}
+\textbf{Fin du guide Swagger complet.}
+\end{center}
+
+\end{document}
