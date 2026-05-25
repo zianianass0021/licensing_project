@@ -156,14 +156,6 @@
         <argument type="service" id=".service_locator.TJNRSaV.App\Controller\AdminController"/>
       </call>
     </service>
-    <service id="App\Controller\ClientDemoController" class="App\Controller\ClientDemoController" public="true" autowire="true" autoconfigure="true">
-      <tag name="controller.service_arguments"/>
-      <tag name="container.service_subscriber"/>
-      <argument type="service" id="App\Service\FingerprintService"/>
-      <call method="setContainer">
-        <argument type="service" id=".service_locator.TJNRSaV.App\Controller\ClientDemoController"/>
-      </call>
-    </service>
     <service id="App\Controller\SdkController" class="App\Controller\SdkController" public="true" autowire="true" autoconfigure="true">
       <tag name="controller.service_arguments"/>
       <tag name="container.service_subscriber"/>
@@ -1871,9 +1863,6 @@
     <service id=".instanceof.Symfony\Contracts\Service\ServiceSubscriberInterface.0.App\Controller\AdminController" class="App\Controller\AdminController" autowire="true" abstract="true"/>
     <service id=".instanceof.Symfony\Bundle\FrameworkBundle\Controller\AbstractController.0.App\Controller\AdminController" class="App\Controller\AdminController" autowire="true" abstract="true"/>
     <service id=".abstract.instanceof.App\Controller\AdminController" class="App\Controller\AdminController" autowire="true" autoconfigure="true" abstract="true"/>
-    <service id=".instanceof.Symfony\Contracts\Service\ServiceSubscriberInterface.0.App\Controller\ClientDemoController" class="App\Controller\ClientDemoController" autowire="true" abstract="true"/>
-    <service id=".instanceof.Symfony\Bundle\FrameworkBundle\Controller\AbstractController.0.App\Controller\ClientDemoController" class="App\Controller\ClientDemoController" autowire="true" abstract="true"/>
-    <service id=".abstract.instanceof.App\Controller\ClientDemoController" class="App\Controller\ClientDemoController" autowire="true" autoconfigure="true" abstract="true"/>
     <service id=".instanceof.Symfony\Contracts\Service\ServiceSubscriberInterface.0.App\Controller\SdkController" class="App\Controller\SdkController" autowire="true" abstract="true"/>
     <service id=".instanceof.Symfony\Bundle\FrameworkBundle\Controller\AbstractController.0.App\Controller\SdkController" class="App\Controller\SdkController" autowire="true" abstract="true"/>
     <service id=".abstract.instanceof.App\Controller\SdkController" class="App\Controller\SdkController" autowire="true" autoconfigure="true" abstract="true"/>
@@ -2057,12 +2046,6 @@
       <argument type="service" id="service_container"/>
       <factory service=".service_locator.TJNRSaV" method="withContext"/>
     </service>
-    <service id=".service_locator.TJNRSaV.App\Controller\ClientDemoController" class="Symfony\Component\DependencyInjection\ServiceLocator">
-      <tag name="container.service_locator_context" id="App\Controller\ClientDemoController"/>
-      <argument>App\Controller\ClientDemoController</argument>
-      <argument type="service" id="service_container"/>
-      <factory service=".service_locator.TJNRSaV" method="withContext"/>
-    </service>
     <service id=".service_locator.TJNRSaV.App\Controller\SdkController" class="Symfony\Component\DependencyInjection\ServiceLocator">
       <tag name="container.service_locator_context" id="App\Controller\SdkController"/>
       <argument>App\Controller\SdkController</argument>
@@ -2153,7 +2136,6 @@
         <argument type="collection">
           <argument>App\Kernel</argument>
           <argument>App\Controller\AdminController</argument>
-          <argument>App\Controller\ClientDemoController</argument>
           <argument>App\Controller\SdkController</argument>
           <argument>Doctrine\Bundle\DoctrineBundle\Controller\ProfilerController</argument>
         </argument>

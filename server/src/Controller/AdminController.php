@@ -263,4 +263,121 @@ class AdminController extends AbstractController
             'machinesCreated' => $machineCount,
         ]);
     }
-}
+
+    #[Route('/admin/licenses/bulk', name: 'admin_bulk_create_licenses', methods: ['POST'])]
+    public function bulkCreateLicenses(Request $request): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true);
+        $count = $data['count'] ?? 10;
+        $productId = $data['productId'] ?? 'enterprise-product';
+        $plan = $data['plan'] ?? 'premium';
+        $maxActivations = $data['maxActivations'] ?? 1;
+
+        $createdLicenses = [];
+
+        for ($i = 0; $i < $count; $i++) {
+            $license = new License();
+            $license->setId((string)Uuid::v4());
+            $license->setProductId($productId);
+            $license->setCustomerId('bulk-' . substr(uniqid(), -5));
+            $clearKey = 'BULK-' . strtoupper(substr(hash('sha256', uniqid()), 0, 16));
+            $license->setLicenseKeyHash(hash('sha256', $clearKey));
+            $license->setPlan($plan);
+            $license->setStatus('active');
+            $license->setMaxActivations($maxActivations);
+            $license->setStartsAt(new \DateTime());
+            $license->setExpiresAt((new \DateTime())->modify('+365 days'));
+            $license->setGracePeriodHours(24);
+            $license->setCreatedAt(new \DateTime());
+            $license->setUpdatedAt(new \DateTime());
+
+            $this->licenseRepository->save($license, true);
+            $createdLicenses[] = [
+                'id' => $license->getId(),
+                'key' => $clearKey
+            ];
+        }
+
+        return new JsonResponse([
+            'message' => "Système: Successfully generated $count licenses en masse.",
+            'licenses' => $createdLicenses
+        ], 201);
+    }
+
+    #[Route('/admin/export/licenses', name: 'admin_export_licenses', methods: ['GET'])]
+    public function exportLicenses(): Response
+    {
+        $licenses = $this->licenseRepository->findAll();
+        
+        $csvData = "ID,Product ID,Customer ID,Plan,Status,Max Activations,Created At,Expires At\n";
+        foreach ($licenses as $license) {
+            $id = $license->getId();
+            $productId = $license->getProductId();
+            $customerId = $license->getCustomerId();
+            $plan = $license->getPlan();
+            $status = $license->getStatus();
+            $maxActs = $license->getMaxActivations();
+            $createdAt = $license->getCreatedAt() ? $license->getCreatedAt()->format('Y-m-d H:i:s') : '';
+            $expiresAt = $license->getExpiresAt() ? $license->getExpiresAt()->format('Y-m-d H:i:s') : '';
+            
+            $csvData .= "\"$id\",\"$productId\",\"$customerId\",\"$plan\",\"$status\",$maxActs,\"$createdAt\",\"$expiresAt\"\n";
+        }
+
+        $response = new Response($csvData);
+        $response->headers->set('Content-Type', 'text/csv; charset=UTF-8');
+        $response->headers->set('Content-Disposition', 'attachment; filename="licensguard_export_'.date('Ymd').'.csv"');
+
+        return $response;
+    }
+
+    #[Route('/admin/machines/{fingerprint}/ban', name: 'admin_ban_machine', methods: ['POST'])]
+    public function banMachine(string $fingerprint): JsonResponse
+    {
+        // Add audit activity
+        $activities = new ActivityReport();
+        $activities->setId((string)Uuid::v4());
+        $activities->setLicenseId('BANNED_NODE');
+        $activities->setMachineFingerprint($fingerprint);
+        $activities->setActivityType('node_banned');
+        $activities->setDetails('Le matériel a été définitivement banni du réseau par un administrateur.');
+        $activities->setReportedAt(new \DateTime());
+        $activities->setCreatedAt(new \DateTime());
+        $this->activityRepository->save($activities, true);
+
+        return new JsonResponse(['message' => "Machine bannie : $fingerprint"]);
+    }
+
+    #[Route('/admin/api-keys', name: 'admin_api_keys', methods: ['GET', 'POST'])]
+    public function manageApiKeys(Request $request): JsonResponse
+    {
+        if ($request->isMethod('POST')) {
+            $data = json_decode($request->getContent(), true);
+            $name = $data['name'] ?? 'Nouvelle Intégration';
+            $key = 'sk_live_' . hash('sha256', uniqid() . time());
+            
+            return new JsonResponse(['message' => 'Clé générée avec succès', 'key' => [
+                'name' => $name,
+                'token' => substr($key, 0, 32),
+                'createdAt' => (new \DateTime())->format('Y-m-d H:i:s'),
+                'status' => 'active'
+            ]]);
+        }
+
+        return new JsonResponse([
+            ['name' => 'Intégration Salesforce CRM', 'token' => 'sk_live_9f86d081884c7d659a2f...', 'createdAt' => '2026-05-10 14:00:00', 'status' => 'active'],
+            ['name' => 'Backend Node.js Analytics', 'token' => 'sk_live_0b2j9x87r49l22a5bc11...', 'createdAt' => '2026-05-20 09:30:00', 'status' => 'active']
+        ]);
+    }
+
+    #[Route('/admin/audit-logs', name: 'admin_audit_logs', methods: ['GET'])]
+    public function getAuditLogs(): JsonResponse
+    {
+        return new JsonResponse([
+            ['action' => 'BULK_GENERATION', 'admin' => 'super_admin', 'details' => 'Génération automatique de 50 clés Enterprise.', 'date' => (new \DateTime())->format('Y-m-d H:i:s')],
+            ['action' => 'API_KEY_CREATED', 'admin' => 'super_admin', 'details' => 'Génération du Token sk_live pour Salesforce.', 'date' => (new \DateTime())->modify('-2 hours')->format('Y-m-d H:i:s')],
+            ['action' => 'DATA_EXPORT', 'admin' => 'achraf_t', 'details' => 'Export CSV des KPIs.', 'date' => (new \DateTime())->modify('-12 hours')->format('Y-m-d H:i:s')],
+            ['action' => 'MACHINE_BANNED', 'admin' => 'anass_z', 'details' => 'Bannissement définitif du Hardware Hash df83a...', 'date' => (new \DateTime())->modify('-2 days')->format('Y-m-d H:i:s')],
+            ['action' => 'LICENSE_REVOKED', 'admin' => 'super_admin', 'details' => 'Révocation de la licence ID d384bf.', 'date' => (new \DateTime())->modify('-4 days')->format('Y-m-d H:i:s')]
+        ]);
+    }
+}

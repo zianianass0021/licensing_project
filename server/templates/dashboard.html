@@ -88,6 +88,7 @@
             <div class="nav-item" onclick="switchView('licenses', this)">🔑 Licenses</div>
             <div class="nav-item" onclick="switchView('machines', this)">🖥️ Machines</div>
             <div class="nav-item" onclick="switchView('analytics', this)">📈 Analytics</div>
+            <div class="nav-item" onclick="switchView('security', this)">🛡️ Security & API</div>
         </div>
         <div class="sidebar-footer" style="padding: 24px; font-size: 11px; color: #64748b; border-top: 1px solid #ffffff10;">
             PRO v2.5.0 • Build 2026
@@ -132,7 +133,10 @@
             <div class="card">
                 <div class="card-header">
                     <span class="card-title">Manage Licenses</span>
-                    <input type="text" placeholder="Search licenses..." onkeyup="filterTable('license-table', this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 13px;">
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" placeholder="Search licenses..." onkeyup="filterTable('license-table', this.value)" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 13px;">
+                        <button class="btn btn-primary" onclick="bulkCreate()">+ Bulk Generate</button>
+                    </div>
                 </div>
                 <table id="license-table">
                     <thead><tr><th>ID</th><th>Customer</th><th>Plan</th><th>Status</th><th>Activations</th><th>Expires</th><th>Actions</th></tr></thead>
@@ -144,9 +148,9 @@
         <!-- View: Machines -->
         <div id="view-machines" class="view-section">
             <div class="card">
-                <div class="card-header"><span class="card-title">Authorized Machines</span></div>
+                <div class="card-header"><span class="card-title">Authorized Machines & Node Network</span></div>
                 <table>
-                    <thead><tr><th>Fingerprint</th><th>License ID</th><th>Total Activations</th><th>Last Validation</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Fingerprint (SHA-256)</th><th>License ID</th><th>Total Activations</th><th>Last Validation</th><th>Status</th><th>Security</th></tr></thead>
                     <tbody id="full-machines-table"></tbody>
                 </table>
             </div>
@@ -168,6 +172,28 @@
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <div><h4 style="margin-bottom: 5px;">Enterprise Health Status</h4><p style="font-size: 13px; opacity: 0.7;">System running optimally across 3 globally distributed nodes.</p></div>
                     <div style="font-size: 32px;">✅</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- View: Security -->
+        <div id="view-security" class="view-section">
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Developer API Keys</span>
+                        <button class="btn btn-primary btn-sm" onclick="generateApiKey()">+ Generate API Key</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>Integration Name</th><th>Secret Token</th><th>Status</th><th>Created At</th></tr></thead>
+                        <tbody id="api-keys-table"></tbody>
+                    </table>
+                </div>
+                <div class="card">
+                    <div class="card-header"><span class="card-title">Admin Audit Trail</span></div>
+                    <div style="padding: 16px; overflow-y: auto; max-height: 400px;" id="audit-trail-list">
+                        <!-- Audit items will be injected here -->
+                    </div>
                 </div>
             </div>
         </div>
@@ -248,7 +274,8 @@
                     <td><code style="font-size: 10px;">Multiple/Mixed</code></td>
                     <td>${m.activationCount}</td>
                     <td>${m.lastValidatedAt || 'N/A'}</td>
-                    <td><span class="badge badge-active">${m.status}</span></td>
+                    <td><span class="badge ${m.status === 'banned' ? 'badge-revoked' : 'badge-active'}">${m.status}</span></td>
+                    <td><button class="btn btn-danger btn-outline btn-sm" onclick="banMachine('${m.machineFingerprint}')">Ban IP/Node</button></td>
                 </tr>
             `).join('');
         }
@@ -324,7 +351,79 @@
         }
 
         function exportData() {
-            alert('Generating encrypted report packet (PDF)...');
+            window.location.href = '/admin/export/licenses';
+        }
+
+        async function bulkCreate() {
+            const count = prompt("Entrez le nombre de licences à générer (Batch Mode) :", "50");
+            if (!count || isNaN(count)) return;
+            
+            document.getElementById('loader').style.display = 'block';
+            try {
+                const response = await fetch('/admin/licenses/bulk', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ count: parseInt(count) })
+                });
+                const data = await response.json();
+                alert(data.message);
+                loadLicenses();
+                loadDashboard();
+            } catch (err) {
+                alert("Erreur lors de la génération en masse.");
+            } finally {
+                document.getElementById('loader').style.display = 'none';
+            }
+        }
+
+        async function banMachine(fingerprint) {
+            if(!confirm('DANGER: Banning this hardware binds to its hardware MAC/MB ID. It will never activate again. Proceed?')) return;
+            const r = await fetch(`/admin/machines/${fingerprint}/ban`, { method: 'POST' });
+            if(r.ok) {
+                alert('Machine network node successfully banned.');
+                loadMachines();
+            }
+        }
+
+        async function loadSecurity() {
+            const apiKeys = await fetchData('/admin/api-keys');
+            document.getElementById('api-keys-table').innerHTML = apiKeys.map(k => `
+                <tr>
+                    <td><strong>${k.name}</strong></td>
+                    <td><code>${k.token}</code></td>
+                    <td><span class="badge badge-active">${k.status}</span></td>
+                    <td>${k.createdAt}</td>
+                </tr>
+            `).join('');
+
+            const audits = await fetchData('/admin/audit-logs');
+            document.getElementById('audit-trail-list').innerHTML = audits.map(a => `
+                <div style="border-left: 2px solid var(--primary); padding-left: 12px; margin-bottom: 16px;">
+                    <div style="font-size: 10px; color: var(--text-muted);">${a.date} | ${a.admin}</div>
+                    <div style="font-size: 13px; font-weight: 600; margin: 4px 0;">${a.action.replace(/_/g, ' ')}</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">${a.details}</div>
+                </div>
+            `).join('');
+        }
+
+        async function generateApiKey() {
+            const name = prompt("Name this Integration/API Key:");
+            if (!name) return;
+            const r = await fetch('/admin/api-keys', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name })
+            });
+            const data = await r.json();
+            alert(`Key Generated! Save it now, it won't be visible again:\n\n${data.key.token}`);
+            loadSecurity();
+        }
+
+        // Add to switchView logic
+        const originalSwitchView = switchView;
+        switchView = function(viewId, el) {
+            originalSwitchView(viewId, el);
+            if(viewId === 'security') loadSecurity();
         }
 
         // Init
