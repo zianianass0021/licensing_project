@@ -1,0 +1,251 @@
+# Version du standard OpenAPI utilisée par ce contrat.
+openapi: 3.0.3
+
+# Métadonnées générales visibles dans Swagger/clients générés.
+info:
+  title: Licensing Management API
+  version: 1.0.0
+  description: API V1 pour génération, activation, validation et révocation de licences.
+# Liste des URL de base possibles pour l'API.
+servers:
+  - url: https://license.example.com
+
+# Groupes logiques d'endpoints.
+tags:
+  - name: Admin
+  - name: SDK
+
+# Définition des routes HTTP exposées par l'API.
+paths:
+  /v1/admin/licenses:
+    post:
+      tags: [Admin]
+      summary: Créer une licence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLicenseRequest'
+      responses:
+        '201':
+          description: Licence créée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LicenseResponse'
+
+  /v1/admin/licenses/{licenseId}/revoke:
+    post:
+      tags: [Admin]
+      summary: Révoquer une licence
+      parameters:
+        - name: licenseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Licence révoquée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LicenseResponse'
+
+  /v1/sdk/activations:
+    post:
+      tags: [SDK]
+      summary: Activer une licence sur une machine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivationRequest'
+      responses:
+        '200':
+          description: Activation acceptée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivationResponse'
+        '403':
+          description: Activation refusée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/sdk/validations/check:
+    post:
+      tags: [SDK]
+      summary: Vérifier l'état de la licence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidationCheckRequest'
+      responses:
+        '200':
+          description: Validation traitée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationCheckResponse'
+
+# Composants réutilisables (schémas de données partagés).
+components:
+  schemas:
+    CreateLicenseRequest:
+      type: object
+      required: [productId, customerId, plan, startsAt, maxActivations]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        plan:
+          type: string
+          enum: [PERPETUAL, SUBSCRIPTION]
+        startsAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        maxActivations:
+          type: integer
+          minimum: 1
+          maximum: 100
+        gracePeriodHours:
+          type: integer
+          minimum: 0
+          maximum: 720
+          default: 72
+
+    LicenseResponse:
+      type: object
+      required: [id, status, plan, maxActivations]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [ACTIVE, EXPIRED, SUSPENDED, REVOKED]
+        plan:
+          type: string
+          enum: [PERPETUAL, SUBSCRIPTION]
+        maxActivations:
+          type: integer
+        startsAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    ActivationRequest:
+      type: object
+      required: [licenseKey, machineFingerprint, appVersion]
+      properties:
+        licenseKey:
+          type: string
+          minLength: 16
+        machineFingerprint:
+          type: string
+          minLength: 16
+        machineLabel:
+          type: string
+          maxLength: 120
+        appVersion:
+          type: string
+          maxLength: 64
+        osName:
+          type: string
+          maxLength: 64
+
+    ActivationResponse:
+      type: object
+      required: [licenseId, activationId, status, validationToken, nextCheckAt, graceUntil]
+      properties:
+        licenseId:
+          type: string
+          format: uuid
+        activationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [ACTIVE]
+        validationToken:
+          type: string
+          description: JWT court (ex: 15 min)
+        nextCheckAt:
+          type: string
+          format: date-time
+        graceUntil:
+          type: string
+          format: date-time
+
+    ValidationCheckRequest:
+      type: object
+      required: [licenseKey, machineFingerprint]
+      properties:
+        licenseKey:
+          type: string
+        machineFingerprint:
+          type: string
+        validationToken:
+          type: string
+
+    ValidationCheckResponse:
+      type: object
+      required: [isValid, reasonCode, checkedAt]
+      properties:
+        isValid:
+          type: boolean
+        reasonCode:
+          type: string
+          enum:
+            - OK
+            - LICENSE_NOT_FOUND
+            - LICENSE_REVOKED
+            - LICENSE_EXPIRED
+            - ACTIVATION_LIMIT_REACHED
+            - MACHINE_MISMATCH
+            - TOKEN_INVALID
+        checkedAt:
+          type: string
+          format: date-time
+        nextCheckAt:
+          type: string
+          format: date-time
+        graceUntil:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required: [errorCode, message]
+      properties:
+        errorCode:
+          type: string
+        message:
+          type: string

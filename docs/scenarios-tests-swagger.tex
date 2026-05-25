@@ -1,0 +1,291 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{margin=2.2cm}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{parskip}
+\setlength{\parindent}{0pt}
+
+\definecolor{primary}{HTML}{1F4E79}
+\definecolor{softgray}{HTML}{F7F8FA}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  urlcolor=primary,
+  pdftitle={Scénarios de tests Swagger - Licensing API},
+  pdfauthor={Projet Licensing}
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{softgray},
+  columns=fullflexible
+}
+
+\title{Scénarios de tests Swagger\\\large Licensing API (http://127.0.0.1:8000/docs)}
+\author{Projet Licensing (MVP)}
+\date{Avril 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{But du document}
+
+Ce document présente des \textbf{scénarios de tests exécutables dans Swagger} pour démontrer le fonctionnement de l'API Licensing devant un professeur.
+
+Le but est de montrer:
+\begin{itemize}
+  \item que les endpoints répondent correctement,
+  \item que le workflow métier complet fonctionne,
+  \item que les erreurs de validation sont correctement gérées.
+\end{itemize}
+
+\section{Contexte et environnement}
+
+\begin{itemize}
+  \item Swagger UI: \url{http://127.0.0.1:8000/docs}
+  \item Contrat OpenAPI: \url{http://127.0.0.1:8000/openapi.json}
+  \item Version API observée: \texttt{Licensing API 0.1.0} (OpenAPI 3.1)
+\end{itemize}
+
+\textbf{Préconditions avant test:}
+\begin{enumerate}
+  \item Le serveur FastAPI est lancé.
+  \item La page Swagger est accessible.
+  \item Les endpoints visibles sont:\newline
+  \texttt{GET /health},\newline
+  \texttt{POST /v1/admin/licenses},\newline
+  \texttt{POST /v1/admin/licenses/\{license\_id\}/revoke},\newline
+  \texttt{POST /v1/sdk/activations},\newline
+  \texttt{POST /v1/sdk/validations/check}.
+\end{enumerate}
+
+\section{Méthode de test dans Swagger}
+
+Pour chaque scénario:
+\begin{enumerate}
+  \item Ouvrir l'endpoint.
+  \item Cliquer \textbf{Try it out}.
+  \item Remplir le JSON demandé.
+  \item Cliquer \textbf{Execute}.
+  \item Vérifier \textbf{Response code} et \textbf{Response body}.
+  \item Capturer une preuve (capture écran ou copier-coller JSON de réponse).
+\end{enumerate}
+
+\section{Matrice des scénarios}
+
+\begin{longtable}{p{1.6cm}p{5.6cm}p{3.0cm}p{4.4cm}}
+\toprule
+ID & Scénario & Endpoint principal & Résultat attendu \\
+\midrule
+T1 & Vérifier disponibilité API & GET /health & HTTP 200 \\
+T2 & Créer une licence valide & POST /v1/admin/licenses & HTTP 201 + issuedLicenseKey \\
+T3 & Activer une licence sur machine & POST /v1/sdk/activations & HTTP 200 + validationToken \\
+T4 & Vérifier une licence active & POST /v1/sdk/validations/check & HTTP 200 + isValid=true \\
+T5 & Révoquer une licence & POST /v1/admin/licenses/{license\_id}/revoke & HTTP 200 + status=REVOKED \\
+T6 & Vérifier après révocation & POST /v1/sdk/validations/check & HTTP 200 + isValid=false \\
+T7 & Test d'erreur format (422) & POST (payload invalide) & HTTP 422 + detail[] \\
+\bottomrule
+\end{longtable}
+
+\section{Scénarios détaillés}
+
+\subsection{T1 -- Vérifier la disponibilité API}
+\textbf{Objectif:} prouver que le backend répond.
+
+\textbf{Étapes:}
+\begin{enumerate}
+  \item Ouvrir \texttt{GET /health}.
+  \item Cliquer \textit{Try it out}, puis \textit{Execute}.
+\end{enumerate}
+
+\textbf{Résultat attendu:}
+\begin{itemize}
+  \item Code: \texttt{200}
+  \item Body: JSON contenant au minimum un état de service (ex: \texttt{status: ok}).
+\end{itemize}
+
+\subsection{T2 -- Créer une licence (cas nominal)}
+\textbf{Objectif:} générer une licence utilisable pour la suite des tests.
+
+\textbf{Endpoint:} \texttt{POST /v1/admin/licenses}
+
+\textbf{Payload exemple:}
+\begin{lstlisting}[language={}]
+{
+  "productId": "11111111-1111-1111-1111-111111111111",
+  "customerId": "22222222-2222-2222-2222-222222222222",
+  "plan": "SUBSCRIPTION",
+  "startsAt": "2026-04-09T10:00:00Z",
+  "expiresAt": "2026-05-09T10:00:00Z",
+  "maxActivations": 1,
+  "gracePeriodHours": 72
+}
+\end{lstlisting}
+
+\textbf{Résultat attendu:}
+\begin{itemize}
+  \item Code: \texttt{201}
+  \item Body: objet \texttt{LicenseResponse}
+  \item Champs clés à noter pour la suite:
+  \begin{itemize}
+    \item \texttt{id} (license\_id)
+    \item \texttt{issuedLicenseKey} (clé brute)
+  \end{itemize}
+\end{itemize}
+
+\subsection{T3 -- Activer la licence sur une machine}
+\textbf{Objectif:} associer la licence à une machine cliente.
+
+\textbf{Endpoint:} \texttt{POST /v1/sdk/activations}
+
+\textbf{Payload exemple (utiliser issuedLicenseKey de T2):}
+\begin{lstlisting}[language={}]
+{
+  "licenseKey": "<issuedLicenseKey>",
+  "machineFingerprint": "machine-fingerprint-abc-1234567890",
+  "machineLabel": "ANASS-PC",
+  "appVersion": "0.1.0",
+  "osName": "Windows"
+}
+\end{lstlisting}
+
+\textbf{Résultat attendu:}
+\begin{itemize}
+  \item Code: \texttt{200}
+  \item Body: \texttt{ActivationResponse}
+  \item Vérifier présence de:
+  \begin{itemize}
+    \item \texttt{activationId}
+    \item \texttt{validationToken}
+    \item \texttt{nextCheckAt}
+  \end{itemize}
+\end{itemize}
+
+\subsection{T4 -- Vérifier une licence active}
+\textbf{Objectif:} confirmer que la licence activée est valide.
+
+\textbf{Endpoint:} \texttt{POST /v1/sdk/validations/check}
+
+\textbf{Payload exemple:}
+\begin{lstlisting}[language={}]
+{
+  "licenseKey": "<issuedLicenseKey>",
+  "machineFingerprint": "machine-fingerprint-abc-1234567890"
+}
+\end{lstlisting}
+
+\textbf{Résultat attendu:}
+\begin{itemize}
+  \item Code: \texttt{200}
+  \item Body: \texttt{ValidationCheckResponse}
+  \item Vérifier: \texttt{isValid=true} et \texttt{reasonCode="OK"}.
+\end{itemize}
+
+\subsection{T5 -- Révoquer une licence}
+\textbf{Objectif:} invalider une licence côté administration.
+
+\textbf{Endpoint:} \texttt{POST /v1/admin/licenses/\{license\_id\}/revoke}
+
+\textbf{Paramètre path:}
+\begin{itemize}
+  \item \texttt{license\_id = <id récupéré dans T2>}
+\end{itemize}
+
+\textbf{Body (optionnel):}
+\begin{lstlisting}[language={}]
+{
+  "reason": "test demo prof"
+}
+\end{lstlisting}
+
+\textbf{Résultat attendu:}
+\begin{itemize}
+  \item Code: \texttt{200}
+  \item Body \texttt{LicenseResponse} avec \texttt{status="REVOKED"}.
+\end{itemize}
+
+\subsection{T6 -- Vérifier après révocation}
+\textbf{Objectif:} prouver l'effet métier de la révocation.
+
+\textbf{Endpoint:} \texttt{POST /v1/sdk/validations/check}
+
+\textbf{Payload:} identique à T4.
+
+\textbf{Résultat attendu:}
+\begin{itemize}
+  \item Code: \texttt{200}
+  \item Body avec \texttt{isValid=false}
+  \item \texttt{reasonCode} attendu: \texttt{LICENSE\_REVOKED}
+\end{itemize}
+
+\subsection{T7 -- Test d'erreur 422 (payload invalide)}
+\textbf{Objectif:} montrer la robustesse de validation.
+
+\textbf{Endpoint:} \texttt{POST /v1/admin/licenses}
+
+\textbf{Payload invalide exemple (manque champs requis):}
+\begin{lstlisting}[language={}]
+{
+  "plan": "SUBSCRIPTION"
+}
+\end{lstlisting}
+
+\textbf{Résultat attendu:}
+\begin{itemize}
+  \item Code: \texttt{422}
+  \item Body: \texttt{HTTPValidationError}
+  \item Vérifier la liste \texttt{detail[]} avec localisation des champs manquants.
+\end{itemize}
+
+\section{Preuves à montrer au professeur}
+
+Pour chaque scénario, préparer au moins une preuve:
+\begin{itemize}
+  \item capture de l'endpoint dans Swagger,
+  \item capture du \texttt{Response code},
+  \item copie du \texttt{Response body},
+  \item (optionnel) commande \texttt{curl} générée par Swagger.
+\end{itemize}
+
+\textbf{Conseil de présentation (ordre recommandé):}
+\begin{enumerate}
+  \item T1 (service OK)
+  \item T2 (création)
+  \item T3 (activation)
+  \item T4 (validation OK)
+  \item T5 (révocation)
+  \item T6 (validation refusée après révocation)
+  \item T7 (erreur 422 volontaire)
+\end{enumerate}
+
+\section{Conclusion}
+
+Ces scénarios démontrent:
+\begin{itemize}
+  \item le \textbf{flux nominal complet} (create \rightarrow activate \rightarrow check),
+  \item le \textbf{contrôle métier} (revoke \rightarrow invalidation),
+  \item la \textbf{validation d'entrée} (erreurs 422).
+\end{itemize}
+
+Le document peut être utilisé directement comme support de démonstration en séance.
+
+\begin{center}
+\textbf{Fin du document de scénarios de test Swagger.}
+\end{center}
+
+\end{document}
